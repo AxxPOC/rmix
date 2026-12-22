@@ -1091,7 +1091,8 @@ async function playIndex(i,forced){
   if(STEMELS){ Object.values(STEMELS).forEach(x=>{ try{ x.el.pause(); x.el.removeAttribute("src"); x.el.load(); }catch(e){} }); }
   STEMELS=null; STEMG=null;
   curMode = s.mode || "none";
-  let lrcsrc = s.lrcurl || s.lrc;
+  let lrcsrc = (typeof s.lrcurl==="string" && s.lrcurl) ? s.lrcurl : (typeof s.lrc==="string" && s.lrc ? s.lrc : "");
+  if(!lrcsrc && Array.isArray(s.lrc) && s.lrc.length){ LRC=s.lrc; buildLyr(); }
   if(s.kv || s.mode){
     // official album/song cover when listening to the audio: swap the youtube thumb
     // for the real cover and save it so every play after this shows it too
