@@ -1051,7 +1051,6 @@ function setMode(m){
   applyStemGains();
   const gp=mainG.gain, gt=actx.currentTime, target=m==="regular"?1:0;
   gp.cancelScheduledValues(gt); gp.setValueAtTime(gp.value,gt); gp.linearRampToValueAtTime(target, gt+0.3);
-  $("lyr").style.display = m==="cover" ? "none" : "flex";
 }
 function stemSyncAll(){
   if(!STEMELS||!audio) return;
