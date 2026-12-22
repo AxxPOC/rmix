@@ -1121,8 +1121,9 @@ async function playIndex(i,forced){
   const setLrc=(txt)=>{ LRC=parseLRC(txt); buildLyr(); };
   if(!lrcsrc && (s.hasLrc||s.hasPlain)){
     fetch(API+"/songs?slug="+encodeURIComponent(s.slug)).then(r=>r.json()).then(f=>{
-      if(f&&f.slug){ s.lrc=f.lrc; s.plain=f.plain; s.lrcurl=f.lrcurl; const src2=f.lrcurl||f.lrc;
-        if(src2) return fetch(src2).then(r=>r.text()).then(setLrc); } }).catch(()=>{});
+      if(f&&f.slug){ s.lrc=f.lrc; s.plain=f.plain; s.lrcurl=f.lrcurl;
+        if(Array.isArray(f.lrc)&&f.lrc.length){ LRC=f.lrc; buildLyr(); }
+        else { const src2=f.lrcurl||f.lrc; if(typeof src2==="string"&&src2) return fetch(src2).then(r=>r.text()).then(setLrc); } } }).catch(()=>{});
   } else if(lrcsrc){
     fetch(lrcsrc).then(r=>r.text()).then(setLrc).catch(()=>{});
   }
