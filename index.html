@@ -394,7 +394,7 @@ async function openPlayer(i, video){
   const wordsrc = s.words;
   if(wordsrc){ try{ WORDS = await (await fetch(wordsrc)).json(); WORDS.forEach(e=>WORDSmap[e.i]=e); }catch(e){ WORDS=null; WORDSmap={}; } }
   buildLyr();
-  if(HASSTEMS){ ensureStems(); setMode(curMode); }
+  if(HASSTEMS){ ensureStems(); buildModeUI(); setMode(curMode); }
   applyMode();
   audio.play().then(()=>{ $("pp").innerHTML="&#10074;&#10074;"; }).catch(()=>{});
   location.hash = "#play-"+s.slug;
