@@ -332,7 +332,7 @@ async function loadLibrary(){
 function fmt(s){ s=Math.round(s||0); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
 
 /* ---------- player ---------- */
-let cur=-1, LRC=[], actx=null, bass=null, bsub=null, panner=null, lfoGain=null, wet=null, dry=null, conv=null, audio=null, stripOut=null, mixG=null, curMode=null, SYN=null, schedTimer=null, schedPos=0;
+let cur=-1, LRC=[], actx=null, bass=null, bsub=null, panner=null, lfoGain=null, wet=null, dry=null, conv=null, audio=null, stripOut=null, mixG=null, mainG=null, curMode=null, SYN=null, schedTimer=null, schedPos=0;
 let HASSTEMS=false, STEMELS=null, STEMG=null, WORDS=null, WORDSmap={};
 const STEMLIST=[["lead","Lead vocals"],["backup","Backup vocals"],["drums","Drums"],["piano","Keys"],["bass","Bass"],["guitar","Guitar"],["other","Others"]];
 function parseLRC(txt){
@@ -486,7 +486,8 @@ function setupAudio(){
   stripOut.connect(merge,0,0); stripOut.connect(merge,0,1);
   mixG = actx.createGain(); mixG.gain.value=1;
   const master = actx.createGain();
-  src.connect(mixG);
+  mainG = actx.createGain(); mainG.gain.value=1;
+  src.connect(mainG); mainG.connect(mixG);
   src.connect(split);
   merge.connect(mixG);
   mixG.connect(bsub); bsub.connect(bass);
@@ -522,7 +523,7 @@ function setMode(m){
   else if(m==="karaoke"){ Object.assign(STEMG,{instrumental:0,lead:0,backup:0,drums:1,piano:1,bass:1,guitar:1,other:1}); }
   else { Object.assign(STEMG,{instrumental:1,lead:0,backup:0,drums:0,piano:0,bass:0,guitar:0,other:0}); }
   applyStemGains();
-  if(mixG) mixG.gain.value = m==="regular" ? 1 : 0;
+  if(mainG) mainG.gain.value = m==="regular" ? 1 : 0;
   audio.volume = 1;
   $("lyr").style.display = m==="cover" ? "none" : "flex";
   $("mixbox").classList.toggle("on", m==="karaoke");
