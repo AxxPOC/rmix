@@ -75,8 +75,6 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 .modes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .mpill{padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-weight:700;font-size:13px;cursor:pointer}
 .mpill.onx{background:#ff5fa2;border-color:#ff5fa2}
-.mixbox{margin-top:12px;padding:10px 14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;display:none}
-.mixbox.on{display:block}
 .slrow{display:flex;align-items:center;gap:10px;margin:7px 0}
 .slrow label{width:118px;font-size:12px;color:rgba(255,255,255,.72);text-align:right}
 .slrow input[type=range]{flex:1;accent-color:#ff5fa2}
@@ -139,7 +137,6 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
       <button class="tog" id="trev" onclick="tRev()">Reverb</button>
       <button class="tog" onclick="openVideo()">Watch video</button>
       <div id="modes" class="modes" style="display:none"></div>
-      <div id="mixbox" class="mixbox"></div>
     </div>
   </div>
 </div>
@@ -464,8 +461,8 @@ function closePlayer(){
 function setupAudio(){
   actx = new (window.AudioContext||window.webkitAudioContext)();
   const src = actx.createMediaElementSource(audio);
-  bass = actx.createBiquadFilter(); bass.type="lowshelf"; bass.frequency.value=90; bass.gain.value=0;
-  bsub = actx.createBiquadFilter(); bsub.type="lowshelf"; bsub.frequency.value=45; bsub.gain.value=0;
+  bass = actx.createBiquadFilter(); bass.type="lowshelf"; bass.frequency.value=70; bass.gain.value=0;
+  bsub = actx.createBiquadFilter(); bsub.type="lowshelf"; bsub.frequency.value=32; bsub.gain.value=0;
   dry = actx.createGain(); dry.gain.value=1;
   conv = actx.createConvolver(); conv.buffer = impulse(2.6, 2.5);
   wet = actx.createGain(); wet.gain.value=0;
@@ -515,53 +512,32 @@ function applyStemGains(){
   for(const k in STEMELS){ try{ STEMELS[k].gain.gain.value=(STEMG[k]||0); }catch(e){} }
 }
 function setMode(m){
-  if(!HASSTEMS||!STEMELS||!STEMG||!audio) return;
+  if(!HASSTEMS||!STEMELS||!audio) return;
   curMode=m;
   document.querySelectorAll("#modes .mpill").forEach(b=>b.classList.toggle("onx", b.dataset.m===m));
   stopSynth();
-  if(m==="regular"){ Object.assign(STEMG,{instrumental:0,lead:0,backup:0,drums:0,piano:0,bass:0,guitar:0,other:0}); }
-  else if(m==="karaoke"){ Object.assign(STEMG,{instrumental:0,lead:0,backup:0,drums:1,piano:1,bass:1,guitar:1,other:1}); }
-  else { Object.assign(STEMG,{instrumental:1,lead:0,backup:0,drums:0,piano:0,bass:0,guitar:0,other:0}); }
+  const want = m==="regular" ? {} : {instrumental:1};
+  for(const k in STEMELS){ STEMG[k]=want[k]||0; }
   applyStemGains();
   if(mainG) mainG.gain.value = m==="regular" ? 1 : 0;
   audio.volume = 1;
   $("lyr").style.display = m==="cover" ? "none" : "flex";
-  $("mixbox").classList.toggle("on", m==="karaoke");
   const t=audio.currentTime;
   for(const k in STEMELS){
-    const st=STEMELS[k], want=(STEMG[k]||0)>0;
+    const st=STEMELS[k], w2=(STEMG[k]||0)>0;
     const sy=()=>{ try{ st.el.currentTime=audio.currentTime; }catch(e){} };
     if(st.el.readyState<3){ try{ st.el.addEventListener("canplay", sy, {once:true}); }catch(e){} } else sy();
-    if(want && !audio.paused && st.el.paused){ try{ st.el.play().catch(()=>{}); }catch(e){} }
-    if(!want && !st.el.paused){ try{ st.el.pause(); }catch(e){} }
+    if(w2 && !audio.paused && st.el.paused){ try{ st.el.play().catch(()=>{}); }catch(e){} }
+    if(!w2 && !st.el.paused){ try{ st.el.pause(); }catch(e){} }
   }
-  document.querySelectorAll("#mixbox .slrow input").forEach(inp=>{ inp.value=Math.round((STEMG[inp.dataset.stem]||0)*100); });
 }
 function buildModeUI(){
   const box=$("modes");
-  if(!HASSTEMS){ box.style.display="none"; $("mixbox").classList.remove("on"); return; }
+  if(!HASSTEMS){ box.style.display="none"; return; }
   box.style.display="flex"; box.innerHTML="";
-  [["regular","Regular"],["karaoke","Karaoke"],["cover","Cover"]].forEach(p=>{
+  [["regular","Regular"],["karaoke","Karaoke"],["cover","Instrumental cover"]].forEach(p=>{
     const b=document.createElement("button"); b.className="mpill"+(p[0]===curMode?" onx":""); b.textContent=p[1]; b.dataset.m=p[0];
     b.onclick=()=>setMode(p[0]); box.appendChild(b);
-  });
-  buildMix();
-}
-function buildMix(){
-  const box=$("mixbox"); if(!STEMG) return;
-  box.innerHTML="";
-  STEMLIST.forEach(p=>{
-    const row=document.createElement("div"); row.className="slrow";
-    const lab=document.createElement("label"); lab.textContent=p[1];
-    const inp=document.createElement("input"); inp.type="range"; inp.min=0; inp.max=150; inp.value=Math.round((STEMG[p[0]]||0)*100);
-    inp.dataset.stem=p[0];
-    inp.oninput=()=>{
-      STEMG[p[0]]=inp.value/100; applyStemGains();
-      const st=STEMELS[p[0]];
-      if(st && (STEMG[p[0]]||0)>0 && audio && !audio.paused && st.el.paused){ try{ st.el.currentTime=audio.currentTime; st.el.play().catch(()=>{}); }catch(e){} }
-      if(st && (STEMG[p[0]]||0)<=0 && !st.el.paused){ try{ st.el.pause(); }catch(e){} }
-    };
-    row.appendChild(lab); row.appendChild(inp); box.appendChild(row);
   });
 }
 function impulse(sec, decay){
@@ -571,7 +547,7 @@ function impulse(sec, decay){
   }
   return buf;
 }
-function tBass(){ const on=bass.gain.value? 0:1; bass.gain.value=on?14:0; if(bsub) bsub.gain.value=on?9:0; $("tbass").classList.toggle("onx", !!on); }
+function tBass(){ const on=bass.gain.value? 0:1; bass.gain.value=on?16:0; if(bsub) bsub.gain.value=on?13:0; $("tbass").classList.toggle("onx", !!on); }
 function t8d(){ lfoGain.gain.value = lfoGain.gain.value? 0 : 0.95; if(!lfoGain.gain.value) panner.pan.value=0; $("t8d").classList.toggle("onx", !!lfoGain.gain.value); }
 function tRev(){ wet.gain.value = wet.gain.value? 0 : 0.35; dry.gain.value = wet.gain.value? 0.8 : 1; $("trev").classList.toggle("onx"); }
 
