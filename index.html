@@ -578,7 +578,7 @@ function renderGrid(){
   genreChips();
 }
 function genreChips(){
-  const songs=(window.LIB||[]).filter(s=>s.status!=="cooking"||s.hasLrc);
+  const songs=(window.LIB||[]).filter(s=>s.status!=="cooking");
   const gs=[...new Set(songs.map(s=>(s.genre||"").trim()).filter(Boolean))];
   const box=$("genrefilters"); if(!box) return;
   box.innerHTML="";
@@ -679,7 +679,7 @@ $("artback").onclick=()=>showTab("discover");
 
 function renderRadio(){
   const g=$("radiogrid"); if(!g) return;
-  const songs=(window.LIB||[]).filter(s=>s.status!=="cooking"||s.hasLrc);
+  const songs=(window.LIB||[]).filter(s=>s.status!=="cooking");
   const genres=[...new Set(songs.map(s=>(s.genre||"").trim()).filter(Boolean))];
   g.innerHTML="";
   const mk=(name, list, desc)=>{
