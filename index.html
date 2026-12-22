@@ -357,7 +357,7 @@ async function openPlayer(i, video){
     setupAudio();
     audio.ontimeupdate = ()=>{ paint(); };
     audio.onended = ()=>{ $("pp").innerHTML="&#9654;"; };
-    audio.onplay = ()=>{ if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{ if(x.gain.gain.value>0){ x.el.currentTime=audio.currentTime; x.el.play().catch(()=>{}); } }catch(e){} }); };
+    audio.onplay = ()=>{ if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{ if(x.gain.gain.value>0){ const sy=()=>{ try{ x.el.currentTime=audio.currentTime; }catch(e){} }; if(x.el.readyState<3) x.el.addEventListener("canplay", sy, {once:true}); else sy(); x.el.play().catch(()=>{}); } }catch(e){} }); };
     audio.onpause = ()=>{ if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.pause();}catch(e){} }); };
     audio.onseeking = ()=>{ if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.currentTime=audio.currentTime;}catch(e){} }); };
   }
@@ -522,13 +522,15 @@ function setMode(m){
   else if(m==="karaoke"){ Object.assign(STEMG,{instrumental:0,lead:0,backup:0,drums:1,piano:1,bass:1,guitar:1,other:1}); }
   else { Object.assign(STEMG,{instrumental:1,lead:0,backup:0,drums:0,piano:0,bass:0,guitar:0,other:0}); }
   applyStemGains();
-  audio.volume = m==="regular" ? 1 : 0;
+  if(mixG) mixG.gain.value = m==="regular" ? 1 : 0;
+  audio.volume = 1;
   $("lyr").style.display = m==="cover" ? "none" : "flex";
   $("mixbox").classList.toggle("on", m==="karaoke");
   const t=audio.currentTime;
   for(const k in STEMELS){
     const st=STEMELS[k], want=(STEMG[k]||0)>0;
-    try{ st.el.currentTime=t; }catch(e){}
+    const sy=()=>{ try{ st.el.currentTime=audio.currentTime; }catch(e){} };
+    if(st.el.readyState<3){ try{ st.el.addEventListener("canplay", sy, {once:true}); }catch(e){} } else sy();
     if(want && !audio.paused && st.el.paused){ try{ st.el.play().catch(()=>{}); }catch(e){} }
     if(!want && !st.el.paused){ try{ st.el.pause(); }catch(e){} }
   }
