@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261222m: discover as compact song rows, credits + lyrics info sheet, YouTube playlist-link import (queued songs cook in the background) -->
+<!-- rmix build 20261222n: discover as compact song rows, credits + lyrics info sheet, YouTube playlist-link import (queued songs cook in the background) -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <style>
 :root{--bg:#000;--panel:rgba(255,255,255,.04);--line:rgba(126,229,3,.16);--txt:#fff;--dim:#9aa695;--acc:#7ee503;--acc2:#b6ff5e}
@@ -125,6 +125,7 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 .lrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .lrow input{flex:1;min-width:200px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:#fff;font-size:15px}
 .slist{display:flex;flex-direction:column;gap:4px;margin-top:10px}
+.ebadge{background:#e5484d;color:#fff;font-size:9px;font-weight:700;border-radius:3px;padding:1px 4px;vertical-align:2px;margin-left:4px}
 .srow{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;cursor:pointer;transition:background .12s}
 .srow:hover{background:rgba(255,255,255,.05)}
 .srow img{width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none;background:rgba(255,255,255,.06)}
@@ -147,9 +148,30 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 
   <div id="view-discover" class="view on">
     <div class="panel">
-      <h2>Discover <span class="badge" style="margin-left:6px">shared</span></h2>
+      <h2>Discover</h2>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <input id="dsearch" placeholder="Search songs, artists, albums" style="flex:1;min-width:160px;background:#17171c;border:1px solid #2a2a33;border-radius:10px;padding:10px 12px;color:#fff;outline:none">
+      </div>
+      <div id="genrefilters" class="setrow" style="margin-top:10px;flex-wrap:wrap;display:none"></div>
       <div class="slist" id="grid"></div>
       <div class="empty" id="empty">Loading the library...</div>
+    </div>
+  </div>
+
+  <div id="view-artist" class="view">
+    <div class="panel">
+      <button class="tog" id="artback">&#8249; Discover</button>
+      <h2 id="artistname" style="margin-top:10px"></h2>
+      <div class="slist" id="artistgrid"></div>
+      <div class="empty" id="artempty" style="display:none">No songs here yet for this artist.</div>
+    </div>
+  </div>
+
+  <div id="view-radio" class="view">
+    <div class="panel">
+      <h2>Radio</h2>
+      <div class="empty" id="radiosub">Shuffle stations built from the songs in Discover. Genre stations appear as more songs are added.</div>
+      <div class="slist" id="radiogrid"></div>
     </div>
   </div>
 
@@ -257,6 +279,7 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 
 <div id="tabbar">
   <button data-t="discover" class="onx"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Discover</span></button>
+  <button data-t="radio"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4.5"/><path d="M7 9a7 7 0 0 1 10 0" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 5.8a10.5 10.5 0 0 1 15 0" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Radio</span></button>
   <button data-t="lib"><svg viewBox="0 0 24 24"><path d="M12 21C7 16.6 3 13.3 3 9.3 3 6.4 5.2 4 8.1 4c1.9 0 3.4 1 3.9 2.3C12.5 5 14 4 15.9 4 18.8 4 21 6.4 21 9.3c0 4-4 7.3-9 11.7z"/></svg><span>My library</span></button>
   <button data-t="acct"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>My account</span></button>
   <button data-t="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h.1a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
@@ -312,7 +335,7 @@ const $ = id => document.getElementById(id);
 
 /* ---------- tabs ---------- */
 function showTab(t){
-  ["discover","lib","acct","set"].forEach(v=>{ const el=$("view-"+v); if(el) el.classList.toggle("on", v===t); });
+  ["discover","lib","acct","set","artist","radio"].forEach(v=>{ const el=$("view-"+v); if(el) el.classList.toggle("on", v===t); });
   document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("onx", b.dataset.t===t));
   window.scrollTo(0,0);
 }
@@ -542,14 +565,34 @@ async function analyzeBacking(aurl){
 }
 
 /* ---------- library ---------- */
+let DQ="", DGEN="";
 function renderGrid(){
   const g=$("grid"); if(!g) return;
-  const songs=window.LIB||[];
+  let songs=window.LIB||[];
+  if(DGEN){ songs=songs.filter(s=>(s.genre||"").toLowerCase()===DGEN); }
+  if(DQ){ const q=DQ.toLowerCase(); songs=songs.filter(s=>(((s.title||"")+" "+(s.artist||"")+" "+(s.album||"")).toLowerCase().indexOf(q)>=0)); }
   g.innerHTML="";
   $("empty").style.display = songs.length ? "none" : "block";
-  if(!songs.length) $("empty").textContent = "Nothing here yet. Songs you add will show up in Discover.";
+  if(!songs.length) $("empty").textContent = ((window.LIB||[]).length && (DQ||DGEN)) ? "Nothing matches that yet." : "Nothing here yet. Songs you add will show up in Discover.";
   songs.forEach(s=>g.appendChild(rowFor(s)));
+  genreChips();
 }
+function genreChips(){
+  const songs=(window.LIB||[]).filter(s=>s.status!=="cooking");
+  const gs=[...new Set(songs.map(s=>(s.genre||"").trim()).filter(Boolean))];
+  const box=$("genrefilters"); if(!box) return;
+  box.innerHTML="";
+  if(gs.length<2){ box.style.display="none"; return; }
+  box.style.display="flex";
+  const mk=(label,v)=>{
+    const b=document.createElement("button"); b.className="sopt"+(DGEN===v?" onx":""); b.textContent=label;
+    b.onclick=()=>{ DGEN=v; renderGrid(); };
+    box.appendChild(b);
+  };
+  mk("All","");
+  gs.forEach(gn=>mk(gn,gn.toLowerCase()));
+}
+$("dsearch").oninput=(e)=>{ DQ=e.target.value.trim(); renderGrid(); };
 function cardFor(s, extra){
   const c=document.createElement("div"); c.className="card";
   c.innerHTML = `<img loading="lazy" src="${s.cover}" alt="${s.title}">
@@ -586,8 +629,10 @@ function rowFor(s, extra){
   const c=document.createElement("div"); c.className="srow";
   c.title = cooking ? "Still cooking \u2014 it lands here when it's ready" : "Play "+(s.title||"");
   c.innerHTML = `<img loading="lazy" src="${s.cover}" alt="">
-    <div class="sinfo"><div class="t">${esc(s.title)}</div><div class="a">${esc(s.artist||"")}</div></div>
-    <div class="sright">${cooking?'<span class="chip cook">cooking</span>':`<span class="sdur">${fmt(s.duration)}</span>`}</div>`;
+    <div class="sinfo"><div class="t">${esc(s.title)}${s.explicit?' <span class="ebadge">E</span>':''}</div><div class="a" data-artlink="1">${esc(s.artist||"")}</div></div>
+    <div class="sright">${s.genre?`<span class="chip">${esc(s.genre)}</span>`:""}${cooking?'<span class="chip cook">cooking</span>':`<span class="sdur">${fmt(s.duration)}</span>`}</div>`;
+  const al=c.querySelector("[data-artlink]");
+  if(al){ al.style.cursor="pointer"; al.onclick=(ev)=>{ ev.stopPropagation(); openArtist(s.artist||""); }; }
   if(cooking){
     c.style.opacity=".55"; c.style.cursor="default";
   } else {
@@ -620,11 +665,60 @@ function rowFor(s, extra){
   }
   return c;
 }
+function openArtist(name){
+  if(!name) return;
+  const q=name.toLowerCase().trim();
+  $("artistname").textContent=name;
+  const all=(window.LIB||[]).filter(s=>((s.artist||"").toLowerCase().indexOf(q)>=0) || ((s.title||"").toLowerCase().indexOf("feat. "+q)>=0));
+  const g=$("artistgrid"); g.innerHTML="";
+  $("artempty").style.display=all.length?"none":"block";
+  all.forEach(s=>g.appendChild(rowFor(s)));
+  showTab("artist");
+}
+$("artback").onclick=()=>showTab("discover");
+
+function renderRadio(){
+  const g=$("radiogrid"); if(!g) return;
+  const songs=(window.LIB||[]).filter(s=>s.status!=="cooking");
+  const genres=[...new Set(songs.map(s=>(s.genre||"").trim()).filter(Boolean))];
+  g.innerHTML="";
+  const mk=(name, list, desc)=>{
+    if(!list.length) return;
+    const c=document.createElement("div"); c.className="srow"; c.style.cursor="pointer";
+    c.innerHTML=`<img loading="lazy" src="${list[0].cover||""}" alt="">
+      <div class="sinfo"><div class="t">${esc(name)}</div><div class="a">${esc(desc)}</div></div>
+      <div class="sright"><span class="chip">${list.length} songs</span><button class="qbtn">Play</button></div>`;
+    c.onclick=()=>playStation(list);
+    g.appendChild(c);
+  };
+  mk("Top Hits 24/7", songs, "Every song on RMIX, shuffled around the clock");
+  genres.forEach(gn=>mk(gn+" Radio", songs.filter(s=>(s.genre||"").toLowerCase()===gn.toLowerCase()), "Shuffling "+gn));
+  $("radiosub").style.display=(g.children.length)?"none":"block";
+}
+function playStation(list){
+  const shuf=list.slice();
+  for(let i=shuf.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=shuf[i]; shuf[i]=shuf[j]; shuf[j]=t; }
+  const LIB=window.LIB||[];
+  const idx=shuf.map(s=>LIB.indexOf(s)).filter(i=>i>=0);
+  if(!idx.length) return;
+  QUEUE=idx; qpos=-1; renderQueue();
+  jumpTo(0);
+}
+
 function showInfo(s){
   $("is-t").textContent=s.title||""; $("is-a").textContent=s.artist||"";
   $("is-c").textContent = s.credits || (s.album ? "From the album "+s.album : "No credit info on file yet.");
   $("is-l").textContent = "Loading lyrics...";
   let ly = s.plain || "";
+  if(!ly && !s.lrc && (s.hasPlain||s.hasLrc)){
+    fetch(API+"/songs?slug="+encodeURIComponent(s.slug)).then(r=>r.json()).then(f=>{
+      if(f && f.slug){ s.lrc=f.lrc; s.plain=f.plain; s.lrcurl=f.lrcurl||s.lrcurl; }
+      if(!s.lrc&&!s.plain){ s.hasLrc=false; s.hasPlain=false; }
+      showInfo(s);
+    }).catch(()=>{ $("is-l").textContent = "Lyrics haven't synced for this one yet."; });
+    $("infosheet").classList.add("on");
+    return;
+  }
   const finish = (txt)=>{ $("is-l").textContent = txt || "Lyrics haven't synced for this one yet."; };
   if(!ly && Array.isArray(s.lrc)) finish(s.lrc.map(x=>x&&(x.txt||x.text||x[1])).filter(Boolean).join("\n"));
   else if(!ly && typeof s.lrc==="string" && s.lrc){
@@ -643,13 +737,18 @@ $("is-x").onclick=()=>$("infosheet").classList.remove("on");
 $("infosheet").onclick=(ev)=>{ if(ev.target.id==="infosheet") $("infosheet").classList.remove("on"); };
 async function loadLibrary(){
   let songs=[];
-  try{ const lib = await (await fetch("library.json",{cache:"no-store"})).json(); songs = lib.songs.slice(); }catch(e){}
-  try{
-    const kv = await (await fetch(API+"/songs",{cache:"no-store"})).json();
-    kv.forEach(s=>{ if(!songs.find(x=>x.slug===s.slug)) songs.push({slug:s.slug,title:s.title,artist:s.artist,cover:s.cover,duration:s.duration,mode:s.mode,album:s.album,credits:s.credits,plain:s.plain,lrc:s.lrc,status:s.status,kv:true}); });
-  }catch(e){}
+  const jobs=[
+    fetch("library.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null),
+    fetch(API+"/songs",{cache:"no-store"}).then(r=>r.json()).catch(()=>null)
+  ];
+  const res=await Promise.all(jobs);
+  if(res[0] && res[0].songs) songs=res[0].songs.slice();
+  (res[1]||[]).forEach(s=>{
+    if(!songs.find(x=>x.slug===s.slug)) songs.push({slug:s.slug,title:s.title,artist:s.artist,cover:s.cover,duration:s.duration,mode:s.mode,album:s.album,status:s.status,ts:s.ts,genre:s.genre,explicit:s.explicit,hasLrc:!!s.hasLrc,hasPlain:!!s.hasPlain,kv:true});
+  });
   window.LIB = songs;
   renderGrid();
+  renderRadio();
   loadMyLib();
 }
 async function loadMyLib(){
@@ -810,7 +909,10 @@ async function playIndex(i){
   if(STEMELS){ Object.values(STEMELS).forEach(x=>{ try{ x.el.pause(); x.el.removeAttribute("src"); x.el.load(); }catch(e){} }); }
   STEMELS=null; STEMG=null;
   curMode = s.mode || "none";
-  const lrcsrc = s.lrcurl || s.lrc;
+  let lrcsrc = s.lrcurl || s.lrc;
+  if(!lrcsrc && (s.hasLrc||s.hasPlain)){
+    try{ const f=await (await fetch(API+"/songs?slug="+encodeURIComponent(s.slug))).json(); if(f&&f.slug){ s.lrc=f.lrc; s.plain=f.plain; s.lrcurl=f.lrcurl; lrcsrc=f.lrcurl||f.lrc; } }catch(e){}
+  }
   if(lrcsrc){ try{ LRC = parseLRC(await (await fetch(lrcsrc)).text()); }catch(e){} }
   if(s.kv || s.mode){
     // official album/song cover when listening to the audio: swap the youtube thumb
