@@ -49,7 +49,7 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 #player{position:fixed;inset:0;background:#000;display:none;z-index:50;flex-direction:column}
 #player.on{display:flex}
 #stage{flex:1;position:relative;overflow:hidden}
-#stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
+#stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #lyr{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;gap:14px}
 .ly{font-size:30px;font-weight:800;color:rgba(255,255,255,.28);max-width:900px;line-height:1.3;transition:color .25s}
 .ly.now{color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.6)}
@@ -266,7 +266,6 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
   <button class="close" onclick="closePlayer()">Close</button>
   <div id="stage">
     <img id="art" alt="">
-    <div id="lyr"></div>
   </div>
   <div class="bar">
     <div class="np">
@@ -844,7 +843,7 @@ function applyMode(){
   stripOut.gain.value = on;
 }
 function buildLyr(){
-  const box=$("lyr"); box.innerHTML="";
+  const box=$("lyr"); if(!box) return; box.innerHTML="";
   LRC.forEach((l,i)=>{
     const d=document.createElement("div"); d.className="ly"; d.dataset.i=i;
     const W=WORDSmap[i];
