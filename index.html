@@ -361,8 +361,10 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
     </div></div>
 <div id="songmenu"><div class="sheet">
       <div class="np" style="margin-bottom:6px"><div style="min-width:0;flex:1"><div class="nt" id="sm-t"></div><div class="na" id="sm-a"></div></div></div>
+      <button class="smopt" id="sm-play">&#9654; Play song</button>
       <button class="smopt" id="sm-queue">+ Queue</button>
       <button class="smopt" id="sm-save">&#9825; Save to library</button>
+      <button class="smopt" id="sm-pl">+ Add to playlist</button>
       <button class="smopt" id="sm-info">Credits &amp; lyrics</button>
       <button class="smopt" id="sm-x">Close</button>
     </div></div>
@@ -637,7 +639,7 @@ function cardFor(s, extra){
     <div class="meta"><div class="t">${s.title}</div><div class="a">${s.artist||""}</div>
     <div class="row"><span class="chip">${fmt(s.duration)}</span><span class="chip">${s.mode==="cover"?"instrumental cover":"karaoke"}</span><span class="chip">lyrics synced</span></div></div>`;
   const i=(window.LIB||[]).indexOf(s);
-  c.onclick = ()=> openPlayer(i);
+  c.onclick = ()=> playInline(i);
   c.querySelector(".row").appendChild(dotsBtn(s));
   if(extra && extra.lib){
     const lb=document.createElement("button"); lb.className="qbtn"; lb.textContent="+ List";
@@ -663,7 +665,7 @@ function rowFor(s, extra){
   if(cooking){
     c.style.opacity=".55"; c.style.cursor="default";
   } else {
-    c.onclick = ()=>{ const i=(window.LIB||[]).indexOf(s); if(i>=0) openPlayer(i); };
+    c.onclick = ()=>{ const i=(window.LIB||[]).indexOf(s); if(i>=0) playInline(i); };
     c.querySelector(".sright").appendChild(dotsBtn(s));
   }
   if(!c.querySelector(".sright .dots")) c.querySelector(".sright").appendChild(dotsBtn(s));
@@ -694,6 +696,8 @@ function openSongMenu(s,ev){
 $("sm-x").onclick=()=>$("songmenu").classList.remove("on");
 $("songmenu").onclick=(ev)=>{ if(ev.target.id==="songmenu") $("songmenu").classList.remove("on"); };
 $("sm-queue").onclick=()=>{ if(MENUSONG){ addToQueue((window.LIB||[]).indexOf(MENUSONG)); } $("songmenu").classList.remove("on"); };
+$("sm-play").onclick=()=>{ const s=MENUSONG; $("songmenu").classList.remove("on"); if(s){ const i=(window.LIB||[]).indexOf(s); if(i>=0) playInline(i); } };
+$("sm-pl").onclick=()=>{ const s=MENUSONG; $("songmenu").classList.remove("on"); if(s) pickList(s.slug); };
 $("sm-save").onclick=async()=>{ const s=MENUSONG; if(!s) return;
   if(!ME){ $("songmenu").classList.remove("on"); showTab("acct"); lmsg("Sign in to save songs to your library."); return; }
   const has=SAVED.indexOf(s.slug)>=0;
@@ -956,6 +960,7 @@ function playStation(list,name){
   RADIO={name:name||"Radio",list:list,anchor:day,sched:s.sched,total:s.total};
   QUEUE=s.sched.map(x=>x.i); qpos=s.sched.indexOf(item);
   renderQueue();
+  $("player").classList.add("on");
   jumpTo(qpos,true);
   radioTune(pos-item.at);
 }
@@ -1010,6 +1015,14 @@ function openPlayer(i){
   if(!QUEUE.includes(i)){ QUEUE.push(i); qpos=QUEUE.length-1; }
   else { qpos=QUEUE.indexOf(i); }
   renderQueue();
+  $("player").classList.add("on");
+  playIndex(i);
+}
+function playInline(i){
+  RADIO=null;
+  if(!QUEUE.includes(i)){ QUEUE.push(i); qpos=QUEUE.length-1; }
+  else { qpos=QUEUE.indexOf(i); }
+  renderQueue();
   playIndex(i);
 }
 async function playIndex(i){
@@ -1017,7 +1030,6 @@ async function playIndex(i){
   $("art").src = s.cover;
   $("nowt").textContent = s.title; $("nowa").textContent = s.artist||"";
   requestAnimationFrame(()=>applyMarquee());
-  $("player").classList.add("on");
   if(!audio){
     audio = new Audio(); audio.preload="auto"; audio.crossOrigin="anonymous";
     setupAudio();
