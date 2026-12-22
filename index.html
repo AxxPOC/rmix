@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261222s: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback -->
+<!-- rmix build 20261222t: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <style>
 :root{--bg:#000;--panel:rgba(255,255,255,.04);--line:rgba(126,229,3,.16);--txt:#fff;--dim:#9aa695;--acc:#7ee503;--acc2:#b6ff5e}
@@ -282,6 +282,7 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
         <div class="setlbl" style="margin-top:16px">Audio effects &middot; apply while you listen</div>
         <div class="setrow">
           <button class="tog" id="tbass" onclick="tBass()">Bass boost</button>
+          <button class="tog" id="txbass" onclick="tXbass()">Extreme bass</button>
           <button class="tog" id="t8d" onclick="t8d()">8D audio</button>
           <button class="tog" id="trev" onclick="tRev()">Reverb</button>
         </div>
@@ -1272,7 +1273,10 @@ function impulse(sec, decay){
   }
   return buf;
 }
-function tBass(){ const on=bass.gain.value? 0:1; bass.gain.value=on?16:0; if(bsub) bsub.gain.value=on?13:0; $("tbass").classList.toggle("onx", !!on); }
+let BASSMODE=0;
+function setBass(mode){ BASSMODE=mode; $("tbass").classList.toggle("onx", mode===1); $("txbass").classList.toggle("onx", mode===2); if(!bass) return; bass.gain.value= mode===1?16:(mode===2?32:0); if(bsub) bsub.gain.value= mode===1?13:(mode===2?26:0); }
+function tBass(){ setBass($("tbass").classList.contains("onx")?0:1); }
+function tXbass(){ setBass($("txbass").classList.contains("onx")?0:2); }
 function t8d(){ lfoGain.gain.value = lfoGain.gain.value? 0 : 0.95; if(!lfoGain.gain.value) panner.pan.value=0; $("t8d").classList.toggle("onx", !!lfoGain.gain.value); }
 function tRev(){ wet.gain.value = wet.gain.value? 0 : 0.35; dry.gain.value = wet.gain.value? 0.8 : 1; $("trev").classList.toggle("onx"); }
 
