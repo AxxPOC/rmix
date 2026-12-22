@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261222d: mode-switch pre-sync, transport (play/pause prev next repeat shuffle), queue + auto-queue -->
+<!-- rmix build 20261222e: audible-track-is-master two-way stem sync (muted follower seeks, no audible jumps) -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <style>
 :root{--bg:#0a0a18;--panel:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--txt:#fff;--dim:#a9a3cf;--acc:#8b7bff;--acc2:#b7aeff}
@@ -480,7 +480,17 @@ function paint(){
   $("fill").style.width = (t/d*100)+"%";
   $("tm").textContent = fmt(t)+" / "+fmt(d);
   if(STEMELS){
-    for(const k in STEMELS){ const e=STEMELS[k].el; if(!e.paused && !e.seeking && Math.abs(e.currentTime-t)>0.45){ try{ e.currentTime=t; }catch(x){} } }
+    const inst = STEMELS.instrumental ? STEMELS.instrumental.el : null;
+    const masterStem = curMode!=="regular" && inst && !inst.paused && inst.readyState>=3 ? inst : null;
+    const mt = masterStem ? masterStem.currentTime : t;
+    for(const k in STEMELS){
+      if(masterStem && k==="instrumental") continue;
+      const e=STEMELS[k].el;
+      if(e.paused || e.seeking) continue;
+      const th = (k==="instrumental"||k==="other") ? 0.08 : 0.45;
+      if(Math.abs(e.currentTime-mt)>th){ try{ e.currentTime=mt; }catch(x){} }
+    }
+    if(masterStem && !audio.seeking && Math.abs(audio.currentTime-mt)>0.08){ try{ audio.currentTime=mt; }catch(x){} }
   }
   let idx=-1; for(let i=0;i<LRC.length;i++){ if(LRC[i].t<=t) idx=i; else break; }
   const Wd=WORDSmap && WORDSmap[idx];
