@@ -7,12 +7,13 @@
    "youtube": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
    "duration": 213,
    "cover": "https://cdn-images.dzcdn.net/images/cover/1fcfca61ca4e05027612a1af865b2e03/1000x1000-000000-80-0-0.jpg",
-   "audio": "assets/never-gonna-give-you-up-instrumental.m4a",
    "lrc": "assets/never-gonna-give-you-up.lrc",
    "added": "2026-12-21",
    "stems": true,
    "defaultMode": "karaoke",
-   "words": "assets/never-gonna-give-you-up.words.json"
+   "words": "assets/never-gonna-give-you-up.words.json",
+   "kv": true,
+   "vid": "dQw4w9WgXcQ"
   }
  ]
 }
