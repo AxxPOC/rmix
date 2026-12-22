@@ -663,7 +663,7 @@ function rowFor(s, extra){
   c.title = cooking ? "Still cooking \u2014 it lands here when it's ready" : "Play "+(s.title||"");
   c.innerHTML = `<img loading="lazy" src="${s.cover}" alt="">
     <div class="sinfo"><div class="t">${esc(s.title)}${s.explicit?' <span class="ebadge">E</span>':''}</div><div class="a" data-artlink="1">${esc(s.artist||"")}</div></div>
-    <div class="sright">${s.genre?`<span class="chip">${esc(s.genre)}</span>`:""}${cooking?'<span class="chip cook">cooking</span>':`<span class="sdur">${fmt(s.duration)}</span>`}${!cooking?(s.mode==="cover"?'<button class="mkb ib" title="Play instrumental cover">I</button>':'<button class="mkb kb" title="Play karaoke, vocals off">K</button>'):''}</div>`;
+    <div class="sright">${s.genre?`<span class="chip">${esc(s.genre)}</span>`:""}${cooking?'<span class="chip cook">cooking</span>':`<span class="sdur">${s.duration?fmt(s.duration):""}</span>`}${!cooking?(s.mode==="cover"?'<button class="mkb ib" title="Play instrumental cover">I</button>':'<button class="mkb kb" title="Play karaoke, vocals off">K</button>'):''}</div>`;
   const al=c.querySelector("[data-artlink]");
   if(al){ al.style.cursor="pointer"; al.onclick=(ev)=>{ ev.stopPropagation(); openArtist(s.artist||""); }; }
   if(cooking){
