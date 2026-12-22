@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261222u: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback -->
+<!-- rmix build 20261222v: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <style>
 :root{--bg:#000;--panel:rgba(255,255,255,.04);--line:rgba(126,229,3,.16);--txt:#fff;--dim:#9aa695;--acc:#7ee503;--acc2:#b6ff5e}
@@ -579,7 +579,7 @@ async function analyzeBacking(aurl){
 let DQ="", DGEN="";
 function renderGrid(){
   const g=$("grid"); if(!g) return;
-  let songs=(window.LIB||[]).filter(s=>s.status!=="cooking" && (s.duration||0)>0);
+  let songs=(window.LIB||[]).filter(s=>s.status!=="cooking" && s.audio && (s.duration||0)>0);
   if(DGEN){ songs=songs.filter(s=>(s.genre||"").toLowerCase()===DGEN); }
   if(DQ){ const q=DQ.toLowerCase(); songs=songs.filter(s=>(((s.title||"")+" "+(s.artist||"")+" "+(s.album||"")).toLowerCase().indexOf(q)>=0)); }
   g.innerHTML="";
@@ -590,7 +590,7 @@ function renderGrid(){
   requestAnimationFrame(()=>applyMarquee(g));
 }
 function genreChips(){
-  const songs=(window.LIB||[]).filter(s=>s.status!=="cooking");
+  const songs=(window.LIB||[]).filter(s=>s.status!=="cooking" && s.audio && (s.duration||0)>0);
   const gs=[...new Set(songs.map(s=>(s.genre||"").trim()).filter(Boolean))];
   const box=$("genrefilters"); if(!box) return;
   box.innerHTML="";
@@ -681,7 +681,7 @@ function openArtist(name){
   if(!name) return;
   const q=name.toLowerCase().trim();
   $("artistname").textContent=name;
-  const all=(window.LIB||[]).filter(s=>s.status!=="cooking" && (s.duration||0)>0 && (((s.artist||"").toLowerCase().indexOf(q)>=0) || ((s.title||"").toLowerCase().indexOf("feat. "+q)>=0)));
+  const all=(window.LIB||[]).filter(s=>s.status!=="cooking" && s.audio && (s.duration||0)>0 && (((s.artist||"").toLowerCase().indexOf(q)>=0) || ((s.title||"").toLowerCase().indexOf("feat. "+q)>=0)));
   const g=$("artistgrid"); g.innerHTML="";
   $("artempty").style.display=all.length?"none":"block";
   all.forEach(s=>g.appendChild(rowFor(s)));
@@ -716,7 +716,7 @@ function stationArt(name){
 }
 function renderRadio(){
   const g=$("radiogrid"); if(!g) return;
-  const songs=(window.LIB||[]).filter(s=>s.status!=="cooking");
+  const songs=(window.LIB||[]).filter(s=>s.status!=="cooking" && s.audio && (s.duration||0)>0);
   const genres=[...new Set(songs.map(s=>(s.genre||"").trim()).filter(Boolean))];
   g.innerHTML="";
   const mk=(name, list, desc)=>{
