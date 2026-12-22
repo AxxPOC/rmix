@@ -797,7 +797,15 @@ async function loadLibrary(){
     const r=await fetch(API+"/songs",{cache:"no-store"});
     const j=await r.json();
     (j||[]).forEach(s=>{
-      if(!songs.find(x=>x.slug===s.slug)) songs.push({slug:s.slug,title:s.title,artist:s.artist,cover:s.cover,duration:s.duration,mode:s.mode,album:s.album,status:s.status,ts:s.ts,genre:s.genre,explicit:s.explicit,hasLrc:!!s.hasLrc,hasPlain:!!s.hasPlain,kv:true});
+      const ex=songs.find(x=>x.slug===s.slug);
+      if(!ex){ songs.push({slug:s.slug,title:s.title,artist:s.artist,cover:s.cover,duration:s.duration,mode:s.mode,album:s.album,status:s.status,ts:s.ts,genre:s.genre,explicit:s.explicit,hasLrc:!!s.hasLrc,hasPlain:!!s.hasPlain,kv:true}); }
+      else {
+        if(s.genre) ex.genre=s.genre;
+        if(s.explicit!==undefined && s.explicit!==null) ex.explicit=s.explicit;
+        if(s.album && !ex.album) ex.album=s.album;
+        if(s.mode) ex.mode=s.mode;
+        if(s.cover) ex.cover=s.cover;
+      }
     });
     window.LIB = songs;
     renderGrid(); renderRadio(); loadMyLib();
