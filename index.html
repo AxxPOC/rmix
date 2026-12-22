@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261222w: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings -->
+<!-- rmix build 20261222w: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -316,7 +316,7 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
         </div>
         <div class="setlbl" style="margin-top:16px">App &middot; keep RMIX current</div>
         <div class="setrow">
-          <button class="sopt" id="refreshapp" onclick="refreshApp(false)">Refresh app</button>
+          <button class="tog" id="refreshapp" onclick="refreshApp(false)">Refresh app</button>
         </div>
       </div>
     </div>
@@ -1085,10 +1085,11 @@ async function playIndex(i,forced){
     audio = new Audio(); audio.preload="auto"; audio.crossOrigin="anonymous";
     setupAudio();
     audio.ontimeupdate = ()=>{ paint(); };
-    audio.onended = ()=>{ nextTrack(true); };    audio.onplay = ()=>{ stemSyncAll(); };
-    audio.onpause = ()=>{ if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.pause();}catch(e){} }); if(RADIO){ setTimeout(()=>{ if(RADIO && audio && audio.paused){ try{ audio.play(); }catch(e){} } },400); } };
+    audio.onended = ()=>{ nextTrack(true); };    audio.onplay = ()=>{ stemSyncAll(); try{ if("mediaSession" in navigator) navigator.mediaSession.playbackState="playing"; }catch(e){} };
+    audio.onpause = ()=>{ try{ if("mediaSession" in navigator) navigator.mediaSession.playbackState="paused"; }catch(e){} if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.pause();}catch(e){} }); if(RADIO){ setTimeout(()=>{ if(RADIO && audio && audio.paused){ try{ audio.play(); }catch(e){} } },400); } };
     audio.onseeking = ()=>{ if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.currentTime=audio.currentTime;}catch(e){} }); };
-    try{ if("mediaSession" in navigator){ navigator.mediaSession.setActionHandler("play",()=>{ if(audio) audio.play(); }); navigator.mediaSession.setActionHandler("pause",()=>{ if(!RADIO) togglePlay(); }); navigator.mediaSession.setActionHandler("nexttrack",()=>{ nextTrack(); }); navigator.mediaSession.setActionHandler("previoustrack",()=>{ prevTrack(); }); } }catch(e){}
+    try{ if("mediaSession" in navigator){ navigator.mediaSession.setActionHandler("play",()=>{ if(audio) audio.play(); }); navigator.mediaSession.setActionHandler("pause",()=>{ if(!RADIO) togglePlay(); }); navigator.mediaSession.setActionHandler("nexttrack",()=>{ nextTrack(); }); navigator.mediaSession.setActionHandler("previoustrack",()=>{ prevTrack(); });
+      try{ navigator.mediaSession.setActionHandler("seekbackward",()=>{ if(audio) audio.currentTime=Math.max(0,audio.currentTime-10); }); navigator.mediaSession.setActionHandler("seekforward",()=>{ if(audio) audio.currentTime=Math.min(audio.duration||1e9,audio.currentTime+10); }); navigator.mediaSession.setActionHandler("seekto",(d)=>{ if(audio&&d&&d.seekTime!=null){ try{ if(d.fastSeek&&audio.fastSeek){ audio.fastSeek(d.seekTime); } else { audio.currentTime=d.seekTime; } }catch(e){} } }); }catch(e){} } }catch(e){}
   }
   audio.src = await audioUrl(i);
   LRC=[]; SYN=null; WORDS=null; WORDSmap={}; HASSTEMS=false;
@@ -1115,7 +1116,7 @@ async function playIndex(i,forced){
     let dm=null; try{ dm=localStorage.getItem("rmixDefMode"); }catch(e){}
     curMode = forced || dm || "regular"; }
   else if(forced){ toast("Karaoke stems are still cooking for this song, so it opens normal for now"); }
-  applyMode();
+  applyMode(); routeAudio();
   // start audio right away; lyrics, word timing and stems load in parallel so the song starts fast
   if(actx && actx.state==="suspended"){ try{ actx.resume(); }catch(e){} }
   try{ if("mediaSession" in navigator){ navigator.mediaSession.metadata=new MediaMetadata({title:s.title||"",artist:s.artist||"",album:s.album||"",artwork:[{src:s.cover||"",sizes:"512x512",type:"image/jpeg"}]}); } }catch(e){}
@@ -1158,6 +1159,7 @@ function paint(){
   const t=audio.currentTime, d=audio.duration||1;
   $("fill").style.width = (t/d*100)+"%";
   $("tm").textContent = fmt(t)+" / "+fmt(d);
+  try{ if("mediaSession" in navigator && audio.duration>0){ navigator.mediaSession.setPositionState({duration:audio.duration, playbackRate:audio.playbackRate||1, position:Math.min(audio.currentTime,audio.duration)}); } }catch(e){}
   if(STEMELS){
     const inst = STEMELS.instrumental ? STEMELS.instrumental.el : null;
     const locked = performance.now()-switchLock < 900;
@@ -1283,6 +1285,17 @@ function renderQueue(){
   const ta=$("tauto"); ta.textContent="Auto queue: "+(AUTOQ?"on":"off"); ta.classList.toggle("onx",AUTOQ);
   requestAnimationFrame(()=>applyMarquee());
 }
+/* background playback: when no effects and plain regular mode, wire the audio
+   element straight to the output so the OS media pipeline keeps it playing when
+   the app is backgrounded or the screen locks; effects and karaoke/cover modes
+   need the Web Audio graph and route through it */
+function routeAudio(){
+  if(!window._msrc||!actx) return;
+  const fx = BASSMODE>0 || window._e8d || (wet&&wet.gain.value>0) || (curMode && curMode!=="regular" && curMode!=="none");
+  try{ window._msrc.disconnect(); }catch(e){}
+  try{ if(fx){ window._msrc.connect(mainG); if(window._split) window._msrc.connect(window._split); } else { window._msrc.connect(actx.destination); } }catch(e){}
+}
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && actx && actx.state==="suspended"){ try{ actx.resume(); }catch(e){} } });
 function setupAudio(){
   actx = new (window.AudioContext||window.webkitAudioContext)();
   const src = actx.createMediaElementSource(audio);
@@ -1326,6 +1339,8 @@ function setupAudio(){
   const air=actx.createBiquadFilter(); air.type="highshelf"; air.frequency.value=10000; air.gain.value=1.5;
   const mk=actx.createGain(); mk.gain.value=1.1;
   master.connect(comp); comp.connect(air); air.connect(mk); mk.connect(actx.destination);
+  window._msrc=src; window._split=split;
+  routeAudio();
 }
 function ensureStems(){
   if(STEMELS || !actx) return;
@@ -1358,7 +1373,7 @@ function applyStemGains(){
 }
 function setMode(m){
   if(!HASSTEMS||!STEMELS||!audio||!actx) return;
-  curMode=m;
+  curMode=m; routeAudio();
   switchLock=performance.now();
   stopSynth();
   const want = m==="regular" ? {} : {instrumental:1};
@@ -1382,13 +1397,13 @@ function stemSyncAll(){
 function syncSetUI(){
   const sp=$("setpanel"); if(!sp) return;
   let dm=null; try{ dm=localStorage.getItem("rmixDefMode"); }catch(e){}
-  dm=dm||"regular";
+  if(dm!=="regular"&&dm!=="karaoke"&&dm!=="cover") dm="regular";
   sp.querySelectorAll(".sopt").forEach(b=>b.classList.toggle("onx", b.dataset.m===dm));
 }
 (function initSettings(){
   const g=$("gearbtn"), sp=$("setpanel"); if(!g||!sp) return;
   g.onclick=()=>showTab("set");
-  sp.querySelectorAll(".sopt").forEach(b=>b.onclick=()=>{ try{ localStorage.setItem("rmixDefMode", b.dataset.m); }catch(e){} syncSetUI(); });
+  sp.querySelectorAll(".sopt[data-m]").forEach(b=>b.onclick=()=>{ try{ localStorage.setItem("rmixDefMode", b.dataset.m); }catch(e){} syncSetUI(); });
   syncSetUI();
 })();
 function impulse(sec, decay){
@@ -1399,15 +1414,15 @@ function impulse(sec, decay){
   return buf;
 }
 let BASSMODE=0;
-function setBass(mode){ BASSMODE=mode; $("tbass").classList.toggle("onx", mode===1); $("txbass").classList.toggle("onx", mode===2); if(!bass) return; bass.gain.value= mode===1?16:(mode===2?32:0); if(bsub) bsub.gain.value= mode===1?13:(mode===2?26:0); }
+function setBass(mode){ BASSMODE=mode; $("tbass").classList.toggle("onx", mode===1); $("txbass").classList.toggle("onx", mode===2); if(!bass) return; bass.gain.value= mode===1?16:(mode===2?32:0); if(bsub) bsub.gain.value= mode===1?13:(mode===2?26:0); routeAudio(); }
 function tBass(){ setBass($("tbass").classList.contains("onx")?0:1); }
 function tXbass(){ setBass($("txbass").classList.contains("onx")?0:2); }
 function t8d(){ if(!actx||!lfoGain||!panner||!prox||!neg8d) return; const on=!window._e8d; window._e8d=on; const t=actx.currentTime;
   lfoGain.gain.cancelScheduledValues(t); lfoGain.gain.setTargetAtTime(on?0.95:0,t,0.05);
   neg8d.gain.cancelScheduledValues(t); neg8d.gain.setTargetAtTime(on?-0.22:0,t,0.05);
   if(!on) panner.pan.setTargetAtTime(0,t,0.05);
-  $("t8d").classList.toggle("onx", on); }
-function tRev(){ wet.gain.value = wet.gain.value? 0 : 0.35; dry.gain.value = wet.gain.value? 0.8 : 1; $("trev").classList.toggle("onx"); }
+  $("t8d").classList.toggle("onx", on); routeAudio(); }
+function tRev(){ wet.gain.value = wet.gain.value? 0 : 0.35; dry.gain.value = wet.gain.value? 0.8 : 1; $("trev").classList.toggle("onx"); routeAudio(); }
 
 /* ---------- rebuilt backing for the cover mode ---------- */
 let synBus=null;
