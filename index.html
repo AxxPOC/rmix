@@ -625,7 +625,7 @@ async function analyzeBacking(aurl){
 let DQ="";
 function renderGrid(){
   const g=$("grid"); if(!g) return;
-  let play=(window.LIB||[]).filter(s=>s.status!=="cooking" && s.audio && (s.duration||0)>0);
+  let play=(window.LIB||[]).filter(s=>s.status!=="cooking" && s.audio);
   let cook=(window.LIB||[]).filter(s=>s.status==="cooking");
   if(DQ){ const q=DQ.toLowerCase(); const f=s=>(((s.title||"")+" "+(s.artist||"")+" "+(s.album||"")+" "+(s.genre||"")).toLowerCase().indexOf(q)>=0); play=play.filter(f); cook=cook.filter(f); }
   const songs=play.concat(cook);
@@ -640,7 +640,7 @@ function cardFor(s, extra){
   const c=document.createElement("div"); c.className="card";
   c.innerHTML = `<img loading="lazy" src="${s.cover}" alt="${s.title}">
     <div class="meta"><div class="t">${s.title}${s.explicit?' <span class="ebadge">E</span>':''}</div><div class="a">${s.artist||""}</div>
-    <div class="row">${s.mode==="cover"?'<button class="mkb ib" title="Play instrumental cover">I</button>':'<button class="mkb kb" title="Play karaoke, vocals off">K</button>'}<span class="chip">${fmt(s.duration)}</span><span class="chip">${s.mode==="cover"?"instrumental cover":"karaoke"}</span><span class="chip">lyrics synced</span></div></div>`;
+    <div class="row">${s.mode==="cover"?'<button class="mkb ib" title="Play instrumental cover">I</button>':'<button class="mkb kb" title="Play karaoke, vocals off">K</button>'}<span class="chip">${s.duration?fmt(s.duration):""}</span><span class="chip">${s.mode==="cover"?"instrumental cover":"karaoke"}</span><span class="chip">lyrics synced</span></div></div>`;
   const i=(window.LIB||[]).indexOf(s);
   c.onclick = ()=> playInline(i);
   c.querySelector(".row").appendChild(dotsBtn(s));
