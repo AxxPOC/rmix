@@ -853,7 +853,7 @@ async function loadLibrary(){
     const j=await r.json();
     (j||[]).forEach(s=>{
       const ex=songs.find(x=>x.slug===s.slug);
-      if(!ex){ songs.push({slug:s.slug,title:s.title,artist:s.artist,cover:s.cover,duration:s.duration,mode:s.mode,album:s.album,status:s.status,ts:s.ts,genre:s.genre,explicit:s.explicit,hasLrc:!!s.hasLrc,hasPlain:!!s.hasPlain,stems:!!s.stems,kv:true}); }
+      if(!ex){ songs.push({slug:s.slug,title:s.title,artist:s.artist,cover:s.cover,duration:s.duration,mode:s.mode,album:s.album,status:s.status,ts:s.ts,genre:s.genre,explicit:s.explicit,hasLrc:!!s.hasLrc,hasPlain:!!s.hasPlain,stems:!!s.stems,audio:s.audio,kv:true}); }
       else { if(s.stems) ex.stems=1;
         if(s.genre) ex.genre=s.genre;
         if(s.explicit!==undefined && s.explicit!==null) ex.explicit=s.explicit;
