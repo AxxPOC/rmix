@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261222t: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback -->
+<!-- rmix build 20261222u: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <style>
 :root{--bg:#000;--panel:rgba(255,255,255,.04);--line:rgba(126,229,3,.16);--txt:#fff;--dim:#9aa695;--acc:#7ee503;--acc2:#b6ff5e}
@@ -776,19 +776,18 @@ $("is-x").onclick=()=>$("infosheet").classList.remove("on");
 $("infosheet").onclick=(ev)=>{ if(ev.target.id==="infosheet") $("infosheet").classList.remove("on"); };
 async function loadLibrary(){
   let songs=[];
-  const jobs=[
-    fetch("library.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null),
-    fetch(API+"/songs",{cache:"no-store"}).then(r=>r.json()).catch(()=>null)
-  ];
-  const res=await Promise.all(jobs);
-  if(res[0] && res[0].songs) songs=res[0].songs.slice();
-  (res[1]||[]).forEach(s=>{
-    if(!songs.find(x=>x.slug===s.slug)) songs.push({slug:s.slug,title:s.title,artist:s.artist,cover:s.cover,duration:s.duration,mode:s.mode,album:s.album,status:s.status,ts:s.ts,genre:s.genre,explicit:s.explicit,hasLrc:!!s.hasLrc,hasPlain:!!s.hasPlain,kv:true});
-  });
+  try{ const r=await fetch("library.json",{cache:"no-store"}); const j=await r.json(); if(j&&j.songs) songs=j.songs.slice(); }catch(e){}
   window.LIB = songs;
-  renderGrid();
-  renderRadio();
-  loadMyLib();
+  renderGrid(); renderRadio(); loadMyLib();
+  try{
+    const r=await fetch(API+"/songs",{cache:"no-store"});
+    const j=await r.json();
+    (j||[]).forEach(s=>{
+      if(!songs.find(x=>x.slug===s.slug)) songs.push({slug:s.slug,title:s.title,artist:s.artist,cover:s.cover,duration:s.duration,mode:s.mode,album:s.album,status:s.status,ts:s.ts,genre:s.genre,explicit:s.explicit,hasLrc:!!s.hasLrc,hasPlain:!!s.hasPlain,kv:true});
+    });
+    window.LIB = songs;
+    renderGrid(); renderRadio(); loadMyLib();
+  }catch(e){}
 }
 async function loadMyLib(){
   const box=$("mygrid"); if(!box) return;
