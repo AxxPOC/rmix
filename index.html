@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261222c: seek-based stem resync (no playbackRate), cover presence + mastering -->
+<!-- rmix build 20261222d: mode-switch pre-sync, transport (play/pause prev next repeat shuffle), queue + auto-queue -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <style>
 :root{--bg:#0a0a18;--panel:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--txt:#fff;--dim:#a9a3cf;--acc:#8b7bff;--acc2:#b7aeff}
@@ -81,6 +81,31 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 .slrow input[type=range]{flex:1;accent-color:#ff5fa2}
 #lyr .wd{color:#fff}
 #lyr .wd.wnow{color:#ff5fa2}
+/* transport + queue */
+.np{display:flex;align-items:center;gap:10px;padding-bottom:2px}
+.np .nt{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np .na{color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seekrow{display:flex;align-items:center;gap:10px}
+.seekrow .seek{flex:1}
+.trow{display:flex;align-items:center;justify-content:center;gap:16px}
+.tbtn{background:none;border:0;color:var(--dim);font-weight:700;font-size:12px;padding:8px;cursor:pointer;display:flex;align-items:center;gap:5px}
+.tbtn svg{width:20px;height:20px;fill:currentColor}
+.tbtn.onx{color:#ff5fa2}
+.trow .pp{width:62px;height:62px;border-radius:50%;font-size:22px;padding:0}
+.srow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#queuebox{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:36vh;overflow:auto;display:none}
+#queuebox.on{display:block}
+.qhead{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.qhead .qt{font-weight:800;font-size:14px;flex:1}
+.qitem{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer}
+.qitem:last-child{border-bottom:0}
+.qitem .qi{color:var(--dim);font-size:12px;min-width:18px;text-align:center}
+.qitem .qart{flex:1;min-width:0}
+.qitem .qt1{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qitem .qa1{color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qitem.now .qt1{color:#ff5fa2}
+.qitem .qx{background:none;border:0;color:var(--dim);font-size:14px;padding:4px 6px;cursor:pointer}
+.qbtn{font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(124,92,255,.18);border:1px solid rgba(139,123,255,.4);color:#fff;cursor:pointer;font-weight:700}
 </style>
 </head>
 <body>
@@ -129,15 +154,35 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
     <div id="lyr"></div>
   </div>
   <div class="bar">
-    <div class="seek" id="seek"><i id="fill" style="width:0"></i></div>
-    <div class="ctr">
-      <button class="pp" id="pp" onclick="togglePlay()">&#9654;</button>
+    <div class="np">
+      <div style="min-width:0;flex:1"><div class="nt" id="nowt"></div><div class="na" id="nowa"></div></div>
+      <button class="tog" id="qbtn" onclick="toggleQueue()">Queue <span id="qcount">0</span></button>
+    </div>
+    <div class="seekrow">
+      <div class="seek" id="seek"><i id="fill" style="width:0"></i></div>
       <div class="tm" id="tm">0:00 / 0:00</div>
+    </div>
+    <div class="trow">
+      <button class="tbtn" id="tshuf" onclick="tShuffle()" title="Shuffle"><svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg></button>
+      <button class="tbtn" id="tprev" onclick="prevTrack()" title="Previous">&#9198;</button>
+      <button class="pp" id="pp" onclick="togglePlay()">&#9654;</button>
+      <button class="tbtn" id="tnext" onclick="nextTrack()" title="Next">&#9197;</button>
+      <button class="tbtn" id="trep" onclick="tRepeat()" title="Repeat"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
+    </div>
+    <div id="modes" class="modes" style="display:none;justify-content:center"></div>
+    <div class="srow">
       <button class="tog" id="tbass" onclick="tBass()">Bass boost</button>
       <button class="tog" id="t8d" onclick="t8d()">8D audio</button>
       <button class="tog" id="trev" onclick="tRev()">Reverb</button>
       <button class="tog" onclick="openVideo()">Watch video</button>
-      <div id="modes" class="modes" style="display:none"></div>
+    </div>
+    <div id="queuebox">
+      <div class="qhead">
+        <div class="qt">Up next</div>
+        <button class="tog" id="tauto" onclick="tAuto()">Auto queue: off</button>
+        <button class="tog" onclick="clearQueue()">Clear</button>
+      </div>
+      <div id="qlist"></div>
     </div>
   </div>
 </div>
@@ -323,6 +368,9 @@ async function loadLibrary(){
       <div class="meta"><div class="t">${s.title}</div><div class="a">${s.artist||""}</div>
       <div class="row"><span class="chip">${fmt(s.duration)}</span><span class="chip">${s.mode==="cover"?"instrumental cover":"karaoke"}</span><span class="chip">lyrics synced</span></div></div>`;
     c.onclick = ()=> openPlayer(songs.indexOf(s));
+    const qb=document.createElement("button"); qb.className="qbtn"; qb.textContent="+ Queue";
+    qb.onclick=(ev)=>{ ev.stopPropagation(); addToQueue(songs.indexOf(s)); };
+    c.querySelector(".row").appendChild(qb);
     g.appendChild(c);
   });
   window.LIB = songs;
@@ -332,6 +380,9 @@ function fmt(s){ s=Math.round(s||0); return Math.floor(s/60)+":"+String(s%60).pa
 /* ---------- player ---------- */
 let cur=-1, LRC=[], actx=null, bass=null, bsub=null, panner=null, lfoGain=null, wet=null, dry=null, conv=null, audio=null, stripOut=null, mixG=null, mainG=null, curMode=null, SYN=null, schedTimer=null, schedPos=0;
 let HASSTEMS=false, STEMELS=null, STEMG=null, WORDS=null, WORDSmap={};
+let QUEUE=[], qpos=-1, SHUFFLE=false, REPEAT="off", AUTOQ=false;
+try{ SHUFFLE=localStorage.getItem("rmix_shuffle")==="1"; REPEAT=localStorage.getItem("rmix_repeat")||"off"; AUTOQ=localStorage.getItem("rmix_autoq")==="1"; }catch(e){}
+function esc(s){ return String(s||"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]||c)); }
 const STEMLIST=[["lead","Lead vocals"],["backup","Backup vocals"],["drums","Drums"],["piano","Keys"],["bass","Bass"],["guitar","Guitar"],["other","Others"]];
 function parseLRC(txt){
   const out=[];
@@ -346,20 +397,29 @@ async function audioUrl(i){
   if(s.kv || s.mode) return API+"/audio/"+s.slug;
   return s.audio;
 }
-async function openPlayer(i, video){
+function openPlayer(i, video){
+  if(!QUEUE.includes(i)){ QUEUE.push(i); qpos=QUEUE.length-1; }
+  else { qpos=QUEUE.indexOf(i); }
+  renderQueue();
+  playIndex(i, video);
+}
+async function playIndex(i, video){
   cur=i; const s=window.LIB[i];
   $("art").src = s.cover;
+  $("nowt").textContent = s.title; $("nowa").textContent = s.artist||"";
   $("player").classList.add("on");
   if(!audio){
     audio = new Audio(); audio.preload="auto"; audio.crossOrigin="anonymous";
     setupAudio();
     audio.ontimeupdate = ()=>{ paint(); };
-    audio.onended = ()=>{ $("pp").innerHTML="&#9654;"; };    audio.onplay = ()=>{ stemSyncAll(); };
+    audio.onended = ()=>{ nextTrack(true); };    audio.onplay = ()=>{ stemSyncAll(); };
     audio.onpause = ()=>{ if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.pause();}catch(e){} }); };
     audio.onseeking = ()=>{ if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.currentTime=audio.currentTime;}catch(e){} }); };
   }
   audio.src = await audioUrl(i);
   LRC=[]; SYN=null; WORDS=null; WORDSmap={}; HASSTEMS=false;
+  if(STEMELS){ Object.values(STEMELS).forEach(x=>{ try{ x.el.pause(); x.el.removeAttribute("src"); x.el.load(); }catch(e){} }); }
+  STEMELS=null; STEMG=null;
   curMode = s.mode || (s.video?"none":"none");
   const lrcsrc = s.lrcurl || s.lrc;
   if(lrcsrc){ try{ LRC = parseLRC(await (await fetch(lrcsrc)).text()); }catch(e){} }
@@ -458,6 +518,68 @@ function closePlayer(){
   $("player").classList.remove("on");
   history.replaceState(null,"","#");
 }
+/* ---------- queue ---------- */
+function addToQueue(i){ if(i<0||QUEUE.includes(i)){ renderQueue(); return; } QUEUE.push(i); renderQueue(); }
+function removeFromQueue(idx){ if(idx===qpos||idx<0||idx>=QUEUE.length) return; QUEUE.splice(idx,1); if(idx<qpos) qpos--; renderQueue(); }
+function clearQueue(){ QUEUE = qpos>=0 ? [QUEUE[qpos]] : []; qpos = QUEUE.length?0:-1; renderQueue(); }
+function jumpTo(idx){ if(idx<0||idx>=QUEUE.length) return; qpos=idx; playIndex(QUEUE[idx]); }
+function toggleQueue(){ $("queuebox").classList.toggle("on"); renderQueue(); }
+function tShuffle(){ SHUFFLE=!SHUFFLE; $("tshuf").classList.toggle("onx",SHUFFLE); try{ localStorage.setItem("rmix_shuffle",SHUFFLE?"1":"0"); }catch(e){} }
+function tRepeat(){ REPEAT = REPEAT==="off"?"all":(REPEAT==="all"?"one":"off"); setRepeatUI(); try{ localStorage.setItem("rmix_repeat",REPEAT); }catch(e){} }
+function setRepeatUI(){
+  const b=$("trep"); if(!b) return;
+  const all='<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>';
+  const one='<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z"/></svg>';
+  b.classList.toggle("onx", REPEAT!=="off");
+  b.innerHTML = REPEAT==="one" ? one+"<span>1</span>" : all+(REPEAT==="all"?"<span>All</span>":"");
+}
+function tAuto(){ AUTOQ=!AUTOQ; renderQueue(); try{ localStorage.setItem("rmix_autoq",AUTOQ?"1":"0"); }catch(e){} if(AUTOQ && audio && !audio.paused) autoQueue(); }
+function autoQueue(){
+  const cs = window.LIB[QUEUE[qpos]];
+  const inQ = new Set(QUEUE);
+  const rest = window.LIB.map((s,j)=>j).filter(j=>!inQ.has(j));
+  const sameArtist = rest.filter(j=>cs && (window.LIB[j].artist||"")===(cs.artist||""));
+  const others = rest.filter(j=>sameArtist.indexOf(j)<0);
+  const picks = sameArtist.concat(others).slice(0,4);
+  QUEUE = QUEUE.concat(picks);
+  renderQueue();
+  return picks.length;
+}
+function nextTrack(fromEnded){
+  if(!QUEUE.length) return;
+  if(fromEnded && REPEAT==="one"){ if(audio){ audio.currentTime=0; audio.play().catch(()=>{}); } return; }
+  let n;
+  if(SHUFFLE && QUEUE.length>1){ const opts=QUEUE.map((v,j)=>j).filter(j=>j!==qpos); n=opts[Math.floor(Math.random()*opts.length)]; }
+  else n=qpos+1;
+  if(n>=QUEUE.length){
+    if(REPEAT==="all") n=0;
+    else if(AUTOQ){ if(autoQueue()>0) n=qpos+1; else { stopAtEnd(); return; } }
+    else { stopAtEnd(); return; }
+  }
+  qpos=n; renderQueue(); playIndex(QUEUE[qpos]);
+}
+function prevTrack(){
+  if(!audio) return;
+  if(audio.currentTime>3){ audio.currentTime=0; return; }
+  if(qpos>0){ qpos--; renderQueue(); playIndex(QUEUE[qpos]); }
+  else if(REPEAT==="all" && QUEUE.length>1){ qpos=QUEUE.length-1; renderQueue(); playIndex(QUEUE[qpos]); }
+  else audio.currentTime=0;
+}
+function stopAtEnd(){ if(audio){ audio.pause(); $("pp").innerHTML="&#9654;"; } }
+function renderQueue(){
+  const box=$("qlist"); if(!box) return;
+  $("qcount").textContent = Math.max(0, QUEUE.length-(qpos+1));
+  box.innerHTML="";
+  QUEUE.forEach((si,idx)=>{
+    const s=window.LIB[si]; if(!s) return;
+    const d=document.createElement("div"); d.className="qitem"+(idx===qpos?" now":"");
+    d.innerHTML='<div class="qi">'+(idx===qpos?"&#9654;":(idx+1))+'</div><div class="qart"><div class="qt1">'+esc(s.title)+'</div><div class="qa1">'+esc(s.artist)+'</div></div><div class="qi" style="min-width:0">'+fmt(s.duration)+'</div>'+(idx===qpos?'':'<button class="qx">&#10005;</button>');
+    d.onclick=()=>jumpTo(idx);
+    const x=d.querySelector(".qx"); if(x) x.onclick=(ev)=>{ ev.stopPropagation(); removeFromQueue(idx); };
+    box.appendChild(d);
+  });
+  const ta=$("tauto"); ta.textContent="Auto queue: "+(AUTOQ?"on":"off"); ta.classList.toggle("onx",AUTOQ);
+}
 function setupAudio(){
   actx = new (window.AudioContext||window.webkitAudioContext)();
   const src = actx.createMediaElementSource(audio);
@@ -523,7 +645,7 @@ function applyStemGains(){
   if(!STEMELS||!STEMG||!actx) return;
   const t=actx.currentTime;
   for(const k in STEMELS){
-    try{ const p=STEMELS[k].gain.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value,t); p.linearRampToValueAtTime(STEMG[k]||0, t+0.06); }catch(e){}
+    try{ const p=STEMELS[k].gain.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value,t); p.linearRampToValueAtTime(STEMG[k]||0, t+0.3); }catch(e){}
   }
 }
 function setMode(m){
@@ -534,11 +656,11 @@ function setMode(m){
   const want = m==="regular" ? {} : {instrumental:1};
   if(m==="cover"){ want.other=0.55; }
   for(const k in STEMELS){ STEMG[k]=want[k]||0; }
+  stemSyncAll();
   applyStemGains();
   const gp=mainG.gain, gt=actx.currentTime, target=m==="regular"?1:0;
-  gp.cancelScheduledValues(gt); gp.setValueAtTime(gp.value,gt); gp.linearRampToValueAtTime(target, gt+0.08);
+  gp.cancelScheduledValues(gt); gp.setValueAtTime(gp.value,gt); gp.linearRampToValueAtTime(target, gt+0.3);
   $("lyr").style.display = m==="cover" ? "none" : "flex";
-  stemSyncAll();
 }
 function stemSyncAll(){
   if(!STEMELS||!audio) return;
@@ -760,6 +882,8 @@ function loopKaraoke(cv){
 function globalIndex(rowIdx, inRow, rows){ let c=0; for(let r=0;r<rowIdx;r++) c+=rows[r].length; return c+inRow; }
 
 loadLibrary();
+setRepeatUI();
+if(SHUFFLE) $("tshuf").classList.add("onx");
 </script>
 </body>
 </html>
