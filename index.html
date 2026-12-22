@@ -744,7 +744,7 @@ function renderRadio(){
     g.appendChild(c);
   };
   mk("Top Hits 24/7", songs, "Every song on RMIX, shuffled around the clock");
-  genres.forEach(gn=>mk(gn+" Radio", songs.filter(s=>(s.genre||"").toLowerCase()===gn.toLowerCase()), "Shuffling "+gn));
+  genres.forEach(gn=>{ const gl=songs.filter(s=>(s.genre||"").toLowerCase()===gn.toLowerCase()); if(gl.length>=10) mk(gn+" Radio", gl, "Shuffling "+gn+" \u00b7 "+gl.length+" songs"); });
   $("radiosub").style.display=(g.children.length)?"none":"block";
   requestAnimationFrame(()=>applyMarquee(g));
 }
@@ -1193,6 +1193,14 @@ function prevTrack(){
 function stopAtEnd(){ if(audio){ audio.pause(); setPP("&#9654;"); } }
 function renderQueue(){
   const box=$("qlist"); if(!box) return;
+  const qbox=$("queuebox");
+  if(RADIO){
+    if(qbox) qbox.style.display="none";
+    const qb=$("qbtn"); if(qb) qb.style.display="none";
+    return;
+  }
+  if(qbox) qbox.style.display="";
+  const qb=$("qbtn"); if(qb) qb.style.display="";
   $("qcount").textContent = Math.max(0, QUEUE.length-(qpos+1));
   box.innerHTML="";
   QUEUE.forEach((si,idx)=>{
