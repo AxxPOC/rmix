@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261222w: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261223a: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -253,6 +253,7 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
       <h2>My account</h2>
       <div id="libauth">
         <div class="note">Sign in with your Axx Express account &middot; same login as express.axxpoc.com</div>
+        <div class="note" style="margin-top:4px">Listening needs an account. Free accounts stream 3 hours a month; RMIX+ is $7.99/mo for unlimited.</div>
         <div class="lrow" id="lrows">
           <input id="liemail" type="email" placeholder="Email" autocomplete="email">
           <input id="lipass" type="password" placeholder="Password" autocomplete="current-password">
@@ -264,8 +265,8 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
       </div>
       <div id="acctmain" style="display:none">
         <div class="np" style="margin-bottom:6px"><div style="min-width:0;flex:1"><div class="nt" id="lwho"></div><div class="na" id="lwho2"></div></div><button class="tog" id="lout">Sign out</button></div>
-        <div class="setlbl" style="margin-top:10px">Subscriptions</div>
-        <div class="note" style="margin-top:4px">Subscriptions are coming soon. Everything works today without one.</div>
+        <div class="setlbl" style="margin-top:10px">Streaming plan</div>
+        <div id="planbox" style="margin-top:6px"></div>
         <div id="addmusicbox" style="display:none">
           <h2 style="margin-top:18px">Add music to RMIX</h2>
           <div id="makebody" style="display:none">
@@ -423,6 +424,7 @@ function renderAuth(){
   $("makebody").style.display = isAdm ? "block" : "none";
   $("libmain").style.display = ME ? "block" : "none";
   $("libsout").style.display = (!ME) ? "block" : "none";
+  renderAcctPlan();
   loadMyLib();
   renderLib();
   refreshPlaylists().then(function(){ if(LIBV==="playlists" && !PLVIEW) renderPls(); });
@@ -456,6 +458,95 @@ $("lout").onclick=async()=>{ try{ await authFetch("/api/auth/signout"); }catch(e
   RMTOK=null; ME=null; SAVED=[]; try{ localStorage.removeItem("rmix_tok"); }catch(e){}
   renderAuth(); };
 $("golock2").onclick=()=>showTab("acct");
+
+/* ---------- listen gate + free-hours meter + RMIX+ ---------- */
+let PAYWALLED=false, METER={open:0,pending:0};
+async function canStream(){
+  PAYWALLED=false;
+  if(!RMTOK){ showTab("acct"); lmsg("Sign in to listen. Free accounts stream 3 hours a month, or go unlimited with RMIX+ for $7.99/mo.", true); return false; }
+  try{
+    const j=await authFetch("/api/auth/me");
+    if(j&&j.ok){ ME=j; renderAcctPlan(); if(j.plan==="plus") return true; if((j.left|0)>0) return true; paywallShow(false); return false; }
+  }catch(e){}
+  showTab("acct"); lmsg("Sign in to listen.", true); return false;
+}
+function paywallShow(stopNow){
+  if(stopNow){
+    try{ if(audio&&!audio.paused){ audio.pause(); setPP("&#9654;"); stopSynth(); } }catch(e){}
+    if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{ x.el.pause(); }catch(e){} });
+  }
+  METER.open=0; METER.pending=0; PAYWALLED=true;
+  showTab("acct");
+  lmsg("You're out of free streaming this month. RMIX+ is $7.99/mo for unlimited.", true);
+}
+async function meterPost(sec){
+  if(!RMTOK) return;
+  try{
+    const j=await authFetch("/api/usage",{seconds:sec});
+    if(j&&j.ok&&j.plan!=="plus"){
+      if(j.blocked){ paywallShow(true); }
+      else if(ME){ ME.left=j.left; ME.used=j.used; renderAcctPlan(); }
+    }
+  }catch(e){}
+}
+setInterval(function(){
+  const playing = audio && !audio.paused;
+  if(playing){
+    if(!METER.open) METER.open = Date.now();
+    else if(Date.now()-METER.open >= 30000){ METER.pending += Math.round((Date.now()-METER.open)/1000); METER.open = Date.now(); }
+  } else if(METER.open){ METER.pending += Math.round((Date.now()-METER.open)/1000); METER.open = 0; }
+},1000);
+setInterval(function(){
+  if(METER.pending>0 && RMTOK){ const s=Math.min(600,METER.pending); METER.pending-=s; meterPost(s); }
+},25000);
+window.addEventListener("pagehide",function(){
+  if(METER.open){ METER.pending += Math.round((Date.now()-METER.open)/1000); METER.open=0; }
+  if(METER.pending>0 && RMTOK){ try{ navigator.sendBeacon(API+"/api/usage", JSON.stringify({token:RMTOK, seconds:Math.min(600,METER.pending)})); }catch(e){} METER.pending=0; }
+});
+function fmtLeft(sec){
+  const h=Math.floor(sec/3600), m=Math.ceil((sec%3600)/60);
+  if(h) return h+" h"+(m? " "+m+" min":"");
+  if(m) return m+" min";
+  return "less than a minute";
+}
+function renderAcctPlan(){
+  const p=$("planbox"); if(!p) return;
+  if(!ME){ p.innerHTML=""; return; }
+  if(ME.plan==="plus"){
+    p.innerHTML='<div class="note" style="margin-top:4px"><b>RMIX+</b> \u2014 unlimited streaming'+(ME.admin?' (included with your admin account)':'')+'</div>';
+  } else {
+    const left=Math.max(0, Number(ME.left!=null?ME.left:FREEHOURS*3600));
+    p.innerHTML='<div class="note" style="margin-top:4px"><b>Free plan</b> \u2014 3 hours of streaming a month. About '+fmtLeft(left)+' left this month.</div>'
+      +'<div class="lrow" style="margin-top:8px"><button id="upbtn">Get RMIX+ \u2014 $7.99/mo, unlimited</button></div><div class="msg" id="upnote" style="display:none"></div>';
+    const b=$("upbtn"); if(b) b.onclick=doUpgrade;
+  }
+}
+const FREEHOURS=3;
+async function doUpgrade(){
+  const n=$("upnote"); if(n){ n.style.display="block"; n.className="msg"; n.textContent="Opening checkout\u2026"; }
+  const j=await authFetch("/api/upgrade").catch(function(){ return null; });
+  if(j&&j.ok&&j.url){
+    try{ window.open(j.url,"_blank"); }catch(e){}
+    if(n){ n.textContent="Finish checkout in the tab that opened. Your account unlocks the moment payment clears."; }
+  } else if(n){ n.className="msg err"; n.textContent=(j&&j.error)||"Couldn't start checkout. Try again."; }
+}
+(function(){
+  try{
+    const q=new URLSearchParams(location.search);
+    if(q.get("up")==="1"){
+      const cs=q.get("cs")||"";
+      try{ history.replaceState(null,"",location.pathname); }catch(e){}
+      const tryV=async function(n){
+        if(!RMTOK){ showTab("acct"); lmsg("Sign in with the same email you paid with to finish your RMIX+ upgrade.", true); return; }
+        const j=await authFetch("/api/billing/verify",{session:cs}).catch(function(){ return null; });
+        if(j&&j.ok&&j.plan==="plus"){ PAYWALLED=false; await refreshAuth(); try{ toast("RMIX+ is on \u2014 unlimited streaming."); }catch(e){} }
+        else if(j&&j.ok&&!j.paid&&n<6){ setTimeout(function(){ tryV(n+1); },3000); }
+        else if(j&&j.ok&&!j.paid){ showTab("acct"); lmsg("Payment is still processing. It shows here the moment it clears.", true); }
+      };
+      setTimeout(function(){ tryV(0); },800);
+    }
+  }catch(e){}
+})();
 
 /* ---------- generator ---------- */
 let job = null;
@@ -1077,6 +1168,7 @@ function playInline(i,mode){
   playIndex(i,mode);
 }
 async function playIndex(i,forced){
+  if(!(await canStream())) return;
   cur=i; const s=window.LIB[i];
   $("art").src = s.cover;
   $("nowt").textContent = s.title; $("nowa").textContent = s.artist||"";
@@ -1191,6 +1283,7 @@ $("seek").onclick = e=>{ if(RADIO){ toast("It's live radio, no skipping ahead");
 };
 function setPP(ch){ $("pp").innerHTML=ch; const m=$("minipp"); if(m) m.innerHTML=ch; }
 function togglePlay(){
+  if(PAYWALLED){ paywallShow(false); return; }
   if(!audio) return;
   if(RADIO){ toast("Radio's live \u2014 it keeps playing"); if(audio.paused){ audio.play(); setPP("&#10074;&#10074;"); } return; }
   if(audio.paused){ audio.play(); setPP("&#10074;&#10074;"); } else { audio.pause(); setPP("&#9654;"); stopSynth(); }
@@ -1322,9 +1415,9 @@ function makeAudio(){
   a.ontimeupdate = ()=>{ paint(); };
   a.onended = ()=>{ nextTrack(true); };
   a.onplay = ()=>{ stemSyncAll(); try{ if("mediaSession" in navigator) navigator.mediaSession.playbackState="playing"; }catch(e){} };
-  a.onpause = ()=>{ try{ if("mediaSession" in navigator) navigator.mediaSession.playbackState="paused"; }catch(e){} if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.pause();}catch(e){} }); if(RADIO){ setTimeout(()=>{ if(RADIO && audio && audio.paused){ try{ audio.play(); }catch(e){} } },400); } };
+  a.onpause = ()=>{ try{ if("mediaSession" in navigator) navigator.mediaSession.playbackState="paused"; }catch(e){} if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.pause();}catch(e){} }); if(RADIO && !PAYWALLED){ setTimeout(()=>{ if(RADIO && !PAYWALLED && audio && audio.paused){ try{ audio.play(); }catch(e){} } },400); } };
   a.onseeking = ()=>{ if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.currentTime=audio.currentTime;}catch(e){} }); };
-  try{ if("mediaSession" in navigator){ navigator.mediaSession.setActionHandler("play",()=>{ if(audio) audio.play(); }); navigator.mediaSession.setActionHandler("pause",()=>{ if(!RADIO) togglePlay(); }); navigator.mediaSession.setActionHandler("nexttrack",()=>{ nextTrack(); }); navigator.mediaSession.setActionHandler("previoustrack",()=>{ prevTrack(); });
+  try{ if("mediaSession" in navigator){ navigator.mediaSession.setActionHandler("play",()=>{ if(audio && !PAYWALLED) audio.play(); }); navigator.mediaSession.setActionHandler("pause",()=>{ if(!RADIO) togglePlay(); }); navigator.mediaSession.setActionHandler("nexttrack",()=>{ nextTrack(); }); navigator.mediaSession.setActionHandler("previoustrack",()=>{ prevTrack(); });
     try{ navigator.mediaSession.setActionHandler("seekbackward",()=>{ if(audio) audio.currentTime=Math.max(0,audio.currentTime-10); }); navigator.mediaSession.setActionHandler("seekforward",()=>{ if(audio) audio.currentTime=Math.min(audio.duration||1e9,audio.currentTime+10); }); navigator.mediaSession.setActionHandler("seekto",(d)=>{ if(audio&&d&&d.seekTime!=null){ try{ if(d.fastSeek&&audio.fastSeek){ audio.fastSeek(d.seekTime); } else { audio.currentTime=d.seekTime; } }catch(e){} } }); }catch(e){} } }catch(e){}
   return a;
 }
