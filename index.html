@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261222v: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback -->
+<!-- rmix build 20261222w: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -130,7 +130,13 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 .lrow input{flex:1;min-width:200px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:#fff;font-size:15px}
 .slist{display:flex;flex-direction:column;gap:4px;margin-top:10px}
 .ebadge{background:#e5484d;color:#fff;font-size:9px;font-weight:700;border-radius:3px;padding:1px 4px;vertical-align:2px;margin-left:4px}
-.mkb{display:inline-block;font-size:9px;font-weight:700;border-radius:3px;padding:1px 5px;margin-left:4px;vertical-align:2px}
+.mkb{display:inline-block;font-size:9px;font-weight:700;border-radius:3px;padding:1px 5px;margin-left:4px;vertical-align:2px;background:none;cursor:pointer;font-family:inherit}
+.collrow{display:flex;gap:10px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.collrow::-webkit-scrollbar{display:none}
+.collcard{flex:0 0 120px;cursor:pointer;min-width:0}
+.collcard img{width:120px;height:120px;border-radius:14px;display:block;object-fit:cover}
+.collcard .cn{font-size:12px;font-weight:600;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.collcard .cc{font-size:10px;color:#9aa0a6}
 .kb{color:#7ee503;border:1px solid #3f6400}
 .ib{color:#b18cff;border:1px solid #55398a}
 .srow{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;cursor:pointer;transition:background .12s}
@@ -179,6 +185,10 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
       <h2>Discover</h2>
       <div style="display:flex;gap:8px;margin-top:12px">
         <input id="dsearch" placeholder="Search songs, artists, albums, genres" style="flex:1;min-width:160px;background:#17171c;border:1px solid #2a2a33;border-radius:10px;padding:10px 12px;color:#fff;outline:none">
+      </div>
+      <div id="collwrap" style="display:none">
+        <div class="setlbl" style="margin-top:14px">Collections</div>
+        <div class="collrow" id="collrow"></div>
       </div>
       <div class="slist" id="grid"></div>
       <div class="empty" id="empty">Loading the library...</div>
@@ -368,6 +378,8 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 <div id="songmenu"><div class="sheet">
       <div class="np" style="margin-bottom:6px"><div style="min-width:0;flex:1"><div class="nt" id="sm-t"></div><div class="na" id="sm-a"></div></div></div>
       <button class="smopt" id="sm-play">&#9654; Play song</button>
+      <button class="smopt" id="sm-kar">Karaoke (vocals off)</button>
+      <button class="smopt" id="sm-cov">Instrumental cover</button>
       <button class="smopt" id="sm-queue">+ Queue</button>
       <button class="smopt" id="sm-save">&#9825; Save to library</button>
       <button class="smopt" id="sm-pl">+ Add to playlist</button>
@@ -613,23 +625,26 @@ async function analyzeBacking(aurl){
 let DQ="";
 function renderGrid(){
   const g=$("grid"); if(!g) return;
-  let songs=(window.LIB||[]).filter(s=>s.status!=="cooking" && s.audio && (s.duration||0)>0);
-  if(DQ){ const q=DQ.toLowerCase(); songs=songs.filter(s=>(((s.title||"")+" "+(s.artist||"")+" "+(s.album||"")+" "+(s.genre||"")).toLowerCase().indexOf(q)>=0)); }
+  let play=(window.LIB||[]).filter(s=>s.status!=="cooking" && s.audio && (s.duration||0)>0);
+  let cook=(window.LIB||[]).filter(s=>s.status==="cooking");
+  if(DQ){ const q=DQ.toLowerCase(); const f=s=>(((s.title||"")+" "+(s.artist||"")+" "+(s.album||"")+" "+(s.genre||"")).toLowerCase().indexOf(q)>=0); play=play.filter(f); cook=cook.filter(f); }
+  const songs=play.concat(cook);
   g.innerHTML="";
   $("empty").style.display = songs.length ? "none" : "block";
   if(!songs.length) $("empty").textContent = ((window.LIB||[]).length && DQ) ? "Nothing matches that yet." : "Nothing here yet. Songs you add will show up in Discover.";
   songs.forEach(s=>g.appendChild(rowFor(s)));
   requestAnimationFrame(()=>applyMarquee(g));
 }
-$("dsearch").oninput=(e)=>{ DQ=e.target.value.trim(); renderGrid(); };
+$("dsearch").oninput=(e)=>{ DQ=e.target.value.trim(); renderGrid(); renderCollections(); };
 function cardFor(s, extra){
   const c=document.createElement("div"); c.className="card";
   c.innerHTML = `<img loading="lazy" src="${s.cover}" alt="${s.title}">
     <div class="meta"><div class="t">${s.title}${s.explicit?' <span class="ebadge">E</span>':''}</div><div class="a">${s.artist||""}</div>
-    <div class="row">${s.mode==="cover"?'<span class="mkb ib">I</span>':'<span class="mkb kb">K</span>'}<span class="chip">${fmt(s.duration)}</span><span class="chip">${s.mode==="cover"?"instrumental cover":"karaoke"}</span><span class="chip">lyrics synced</span></div></div>`;
+    <div class="row">${s.mode==="cover"?'<button class="mkb ib" title="Play instrumental cover">I</button>':'<button class="mkb kb" title="Play karaoke, vocals off">K</button>'}<span class="chip">${fmt(s.duration)}</span><span class="chip">${s.mode==="cover"?"instrumental cover":"karaoke"}</span><span class="chip">lyrics synced</span></div></div>`;
   const i=(window.LIB||[]).indexOf(s);
   c.onclick = ()=> playInline(i);
   c.querySelector(".row").appendChild(dotsBtn(s));
+  wireBadges(c, s);
   if(extra && extra.lib){
     const lb=document.createElement("button"); lb.className="qbtn"; lb.textContent="+ List";
     lb.onclick=(ev)=>{ ev.stopPropagation(); pickList(s.slug); };
@@ -648,7 +663,7 @@ function rowFor(s, extra){
   c.title = cooking ? "Still cooking \u2014 it lands here when it's ready" : "Play "+(s.title||"");
   c.innerHTML = `<img loading="lazy" src="${s.cover}" alt="">
     <div class="sinfo"><div class="t">${esc(s.title)}${s.explicit?' <span class="ebadge">E</span>':''}</div><div class="a" data-artlink="1">${esc(s.artist||"")}</div></div>
-    <div class="sright">${s.genre?`<span class="chip">${esc(s.genre)}</span>`:""}${cooking?'<span class="chip cook">cooking</span>':`<span class="sdur">${fmt(s.duration)}</span>`}${!cooking?(s.mode==="cover"?'<span class="mkb ib">I</span>':'<span class="mkb kb">K</span>'):''}</div>`;
+    <div class="sright">${s.genre?`<span class="chip">${esc(s.genre)}</span>`:""}${cooking?'<span class="chip cook">cooking</span>':`<span class="sdur">${fmt(s.duration)}</span>`}${!cooking?(s.mode==="cover"?'<button class="mkb ib" title="Play instrumental cover">I</button>':'<button class="mkb kb" title="Play karaoke, vocals off">K</button>'):''}</div>`;
   const al=c.querySelector("[data-artlink]");
   if(al){ al.style.cursor="pointer"; al.onclick=(ev)=>{ ev.stopPropagation(); openArtist(s.artist||""); }; }
   if(cooking){
@@ -656,6 +671,7 @@ function rowFor(s, extra){
   } else {
     c.onclick = ()=>{ const i=(window.LIB||[]).indexOf(s); if(i>=0) playInline(i); };
     c.querySelector(".sright").appendChild(dotsBtn(s));
+    wireBadges(c, s);
   }
   if(!c.querySelector(".sright .dots")) c.querySelector(".sright").appendChild(dotsBtn(s));
   if(extra && extra.lib){
@@ -669,6 +685,12 @@ function rowFor(s, extra){
     c.querySelector(".sright").appendChild(rb);
   }
   return c;
+}
+function wireBadges(c, s){
+  const kb=c.querySelector(".mkb.kb"), ib=c.querySelector(".mkb.ib");
+  const i=(window.LIB||[]).indexOf(s);
+  if(kb) kb.onclick=(ev)=>{ ev.stopPropagation(); if(i>=0) playInline(i,"karaoke"); };
+  if(ib) ib.onclick=(ev)=>{ ev.stopPropagation(); if(i>=0) playInline(i,"cover"); };
 }
 function dotsBtn(s){
   const d=document.createElement("button"); d.className="dots"; d.title="Song options"; d.innerHTML="&#8942;";
@@ -686,6 +708,8 @@ $("sm-x").onclick=()=>$("songmenu").classList.remove("on");
 $("songmenu").onclick=(ev)=>{ if(ev.target.id==="songmenu") $("songmenu").classList.remove("on"); };
 $("sm-queue").onclick=()=>{ if(MENUSONG){ addToQueue((window.LIB||[]).indexOf(MENUSONG)); } $("songmenu").classList.remove("on"); };
 $("sm-play").onclick=()=>{ const s=MENUSONG; $("songmenu").classList.remove("on"); if(s){ const i=(window.LIB||[]).indexOf(s); if(i>=0) playInline(i); } };
+$("sm-kar").onclick=()=>{ const s=MENUSONG; $("songmenu").classList.remove("on"); if(s){ const i=(window.LIB||[]).indexOf(s); if(i>=0) playInline(i,"karaoke"); } };
+$("sm-cov").onclick=()=>{ const s=MENUSONG; $("songmenu").classList.remove("on"); if(s){ const i=(window.LIB||[]).indexOf(s); if(i>=0) playInline(i,"cover"); } };
 $("sm-pl").onclick=()=>{ const s=MENUSONG; $("songmenu").classList.remove("on"); if(s) pickList(s.slug); };
 $("sm-save").onclick=async()=>{ const s=MENUSONG; if(!s) return;
   if(!ME){ $("songmenu").classList.remove("on"); showTab("acct"); lmsg("Sign in to save songs to your library."); return; }
@@ -705,6 +729,33 @@ function openArtist(name){
   showTab("artist");
 }
 $("artback").onclick=()=>showTab("discover");
+function renderCollections(){
+  const w=$("collwrap"), g=$("collrow"); if(!w||!g) return;
+  const play=(window.LIB||[]).filter(s=>s.status!=="cooking" && s.audio && (s.duration||0)>0);
+  const colls=[];
+  colls.push({name:"Just added", list:play.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,25)});
+  [...new Set(play.map(s=>(s.genre||"").trim()).filter(Boolean))].forEach(gn=>{ const l=play.filter(s=>(s.genre||"").trim()===gn); if(l.length>=10) colls.push({name:gn, list:l}); });
+  const clean=play.filter(s=>!s.explicit); if(clean.length>=10) colls.push({name:"Clean vocals", list:clean});
+  [...new Set(play.map(s=>(s.artist||"").trim()).filter(Boolean))].forEach(a=>{ const l=play.filter(s=>(s.artist||"").trim()===a); if(l.length>=8) colls.push({name:a, list:l}); });
+  const cov=play.filter(s=>s.mode==="cover"); if(cov.length>=5) colls.push({name:"Instrumental covers", list:cov});
+  g.innerHTML="";
+  colls.forEach(c=>{
+    const d=document.createElement("div"); d.className="collcard";
+    d.innerHTML=`<img loading="lazy" src="${c.list[0].cover}" alt=""><div class="cn">${esc(c.name)}</div><div class="cc">${c.list.length} songs</div>`;
+    d.onclick=()=>openCollection(c.name, c.list);
+    g.appendChild(d);
+  });
+  w.style.display = (!DQ && colls.length) ? "block" : "none";
+}
+function openCollection(name, list){
+  if(!name||!list||!list.length) return;
+  $("artistname").textContent=name;
+  const g=$("artistgrid"); g.innerHTML="";
+  $("artempty").style.display="none";
+  list.forEach(s=>g.appendChild(rowFor(s)));
+  requestAnimationFrame(()=>applyMarquee(g));
+  showTab("artist");
+}
 
 function marqify(el){
   if(!el) return;
@@ -796,13 +847,14 @@ async function loadLibrary(){
   let songs=[];
   try{ const r=await fetch("library.json",{cache:"no-store"}); const j=await r.json(); if(j&&j.songs) songs=j.songs.slice(); }catch(e){}
   window.LIB = songs;
-  renderGrid(); renderRadio(); loadMyLib();
+  renderGrid(); renderCollections(); renderRadio(); loadMyLib();
   try{
     const r=await fetch(API+"/songs",{cache:"no-store"});
     const j=await r.json();
     (j||[]).forEach(s=>{
       const ex=songs.find(x=>x.slug===s.slug);
-      if(!ex){ songs.push({slug:s.slug,title:s.title,artist:s.artist,cover:s.cover,duration:s.duration,mode:s.mode,album:s.album,status:s.status,ts:s.ts,genre:s.genre,explicit:s.explicit,hasLrc:!!s.hasLrc,hasPlain:!!s.hasPlain,kv:true}); }
+      if(!ex){ songs.push({slug:s.slug,title:s.title,artist:s.artist,cover:s.cover,duration:s.duration,mode:s.mode,album:s.album,status:s.status,ts:s.ts,genre:s.genre,explicit:s.explicit,hasLrc:!!s.hasLrc,hasPlain:!!s.hasPlain,stems:!!s.stems,kv:true}); }
+      else { if(s.stems) ex.stems=1; }
       else {
         if(s.genre) ex.genre=s.genre;
         if(s.explicit!==undefined && s.explicit!==null) ex.explicit=s.explicit;
@@ -812,7 +864,7 @@ async function loadLibrary(){
       }
     });
     window.LIB = songs;
-    renderGrid(); renderRadio(); loadMyLib();
+    renderGrid(); renderCollections(); renderRadio(); loadMyLib();
   }catch(e){}
 }
 async function loadMyLib(){
@@ -957,7 +1009,6 @@ function playStation(list,name){
   RADIO={name:name||"Radio",list:list,anchor:day,sched:s.sched,total:s.total};
   QUEUE=s.sched.map(x=>x.i); qpos=s.sched.indexOf(item);
   renderQueue();
-  $("player").classList.add("on");
   jumpTo(qpos,true);
   radioTune(pos-item.at);
 }
@@ -1015,14 +1066,14 @@ function openPlayer(i){
   $("player").classList.add("on");
   playIndex(i);
 }
-function playInline(i){
+function playInline(i,mode){
   RADIO=null;
   if(!QUEUE.includes(i)){ QUEUE.push(i); qpos=QUEUE.length-1; }
   else { qpos=QUEUE.indexOf(i); }
   renderQueue();
-  playIndex(i);
+  playIndex(i,mode);
 }
-async function playIndex(i){
+async function playIndex(i,forced){
   cur=i; const s=window.LIB[i];
   $("art").src = s.cover;
   $("nowt").textContent = s.title; $("nowa").textContent = s.artist||"";
@@ -1058,7 +1109,8 @@ async function playIndex(i){
   }
   if(s.stems){ HASSTEMS = true;
     let dm=null; try{ dm=localStorage.getItem("rmixDefMode"); }catch(e){}
-    curMode = dm || "regular"; }
+    curMode = forced || dm || "regular"; }
+  else if(forced){ toast("Karaoke stems are still cooking for this song, so it opens normal for now"); }
   applyMode();
   // start audio right away; lyrics, word timing and stems load in parallel so the song starts fast
   if(actx && actx.state==="suspended"){ try{ actx.resume(); }catch(e){} }
