@@ -390,7 +390,7 @@ async function openPlayer(i, video){
         }).catch(()=>{});
     }
   }
-  if(s.stems) HASSTEMS = true;
+  if(s.stems){ HASSTEMS = true; if(!s.kv && !s.mode) curMode = s.defaultMode || "regular"; }
   const wordsrc = s.words;
   if(wordsrc){ try{ WORDS = await (await fetch(wordsrc)).json(); WORDS.forEach(e=>WORDSmap[e.i]=e); }catch(e){ WORDS=null; WORDSmap={}; } }
   buildLyr();
