@@ -353,8 +353,7 @@ async function openPlayer(i, video){
     audio = new Audio(); audio.preload="auto"; audio.crossOrigin="anonymous";
     setupAudio();
     audio.ontimeupdate = ()=>{ paint(); };
-    audio.onended = ()=>{ $("pp").innerHTML="&#9654;"; };
-    audio.onplay = ()=>{ if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{ if(x.gain.gain.value>0){ const sy=()=>{ try{ x.el.currentTime=audio.currentTime; }catch(e){} }; if(x.el.readyState<3) x.el.addEventListener("canplay", sy, {once:true}); else sy(); x.el.play().catch(()=>{}); } }catch(e){} }); };
+    audio.onended = ()=>{ $("pp").innerHTML="&#9654;"; };    audio.onplay = ()=>{ stemSyncAll(); };
     audio.onpause = ()=>{ if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.pause();}catch(e){} }); };
     audio.onseeking = ()=>{ if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.currentTime=audio.currentTime;}catch(e){} }); };
   }
@@ -419,7 +418,7 @@ function paint(){
   const t=audio.currentTime, d=audio.duration||1;
   $("fill").style.width = (t/d*100)+"%";
   $("tm").textContent = fmt(t)+" / "+fmt(d);
-  if(STEMELS && curMode!=="regular"){
+  if(STEMELS){
     for(const k in STEMELS){ const e=STEMELS[k].el; if(!e.paused && Math.abs(e.currentTime-t)>0.12){ try{ e.currentTime=t; }catch(x){} } }
   }
   let idx=-1; for(let i=0;i<LRC.length;i++){ if(LRC[i].t<=t) idx=i; else break; }
@@ -506,29 +505,36 @@ function ensureStems(){
     STEMELS[name]={el:el,gain:g};
   });
   STEMG={instrumental:0,lead:0,backup:0,drums:0,piano:0,bass:0,guitar:0,other:0};
+  stemSyncAll();
 }
 function applyStemGains(){
-  if(!STEMELS||!STEMG) return;
-  for(const k in STEMELS){ try{ STEMELS[k].gain.gain.value=(STEMG[k]||0); }catch(e){} }
+  if(!STEMELS||!STEMG||!actx) return;
+  const t=actx.currentTime;
+  for(const k in STEMELS){
+    try{ const p=STEMELS[k].gain.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value,t); p.linearRampToValueAtTime(STEMG[k]||0, t+0.06); }catch(e){}
+  }
 }
 function setMode(m){
-  if(!HASSTEMS||!STEMELS||!audio) return;
+  if(!HASSTEMS||!STEMELS||!audio||!actx) return;
   curMode=m;
   document.querySelectorAll("#modes .mpill").forEach(b=>b.classList.toggle("onx", b.dataset.m===m));
   stopSynth();
   const want = m==="regular" ? {} : {instrumental:1};
   for(const k in STEMELS){ STEMG[k]=want[k]||0; }
   applyStemGains();
-  if(mainG) mainG.gain.value = m==="regular" ? 1 : 0;
-  audio.volume = 1;
+  const gp=mainG.gain, gt=actx.currentTime, target=m==="regular"?1:0;
+  gp.cancelScheduledValues(gt); gp.setValueAtTime(gp.value,gt); gp.linearRampToValueAtTime(target, gt+0.08);
   $("lyr").style.display = m==="cover" ? "none" : "flex";
-  const t=audio.currentTime;
+  stemSyncAll();
+}
+function stemSyncAll(){
+  if(!STEMELS||!audio) return;
   for(const k in STEMELS){
-    const st=STEMELS[k], w2=(STEMG[k]||0)>0;
+    const st=STEMELS[k];
     const sy=()=>{ try{ st.el.currentTime=audio.currentTime; }catch(e){} };
     if(st.el.readyState<3){ try{ st.el.addEventListener("canplay", sy, {once:true}); }catch(e){} } else sy();
-    if(w2 && !audio.paused && st.el.paused){ try{ st.el.play().catch(()=>{}); }catch(e){} }
-    if(!w2 && !st.el.paused){ try{ st.el.pause(); }catch(e){} }
+    if(audio.paused){ if(!st.el.paused) try{ st.el.pause(); }catch(e){} }
+    else if(st.el.paused){ try{ st.el.play().catch(()=>{}); }catch(e){} }
   }
 }
 function buildModeUI(){
