@@ -4,29 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261222h: mode pills removed from the song player; play mode chosen in settings (default play mode) and applied when a song opens -->
+<!-- rmix build 20261222i: Discover tab + bottom tab bar (Discover / My library / Add music / Settings), My library uses the express.axxpoc.com accounts, Add music admin-only, video mode removed, black + radiant axxpoc green theme -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <style>
-:root{--bg:#0a0a18;--panel:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--txt:#fff;--dim:#a9a3cf;--acc:#8b7bff;--acc2:#b7aeff}
+:root{--bg:#000;--panel:rgba(255,255,255,.04);--line:rgba(126,229,3,.16);--txt:#fff;--dim:#9aa695;--acc:#7ee503;--acc2:#b6ff5e}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:radial-gradient(1200px 700px at 70% -10%,#2a1546 0%,transparent 60%),radial-gradient(900px 600px at -10% 110%,#0d2a4a 0%,transparent 55%),var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;min-height:100vh}
+body{background:radial-gradient(1100px 640px at 75% -12%,rgba(126,229,3,.13) 0%,transparent 60%),radial-gradient(900px 600px at -10% 112%,rgba(94,207,0,.09) 0%,transparent 55%),var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;min-height:100vh}
 a{color:var(--acc2)}
 .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
 header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
-.logo{font-size:34px;font-weight:800;letter-spacing:.5px;background:linear-gradient(90deg,#b7aeff,#7de0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo{font-size:34px;font-weight:800;letter-spacing:.5px;background:linear-gradient(90deg,#d8ff82,#7ee503);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px rgba(126,229,3,.45))}
 .tag{color:var(--dim);font-size:15px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:18px 0}
 .panel h2{font-size:17px;margin-bottom:10px;font-weight:700}
 .reqrow{display:flex;gap:10px;flex-wrap:wrap}
 .reqrow input{flex:1;min-width:240px;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:#fff;font-size:15px}
 .reqrow input::placeholder{color:#7d77a3}
-button{background:linear-gradient(90deg,#7c5cff,#5a8bff);border:0;color:#fff;font-weight:700;font-size:15px;padding:12px 20px;border-radius:10px;cursor:pointer}
+button{background:linear-gradient(90deg,#a5ff2e,#5ecf00);border:0;color:#0a1a00;font-weight:800;font-size:15px;padding:12px 20px;border-radius:10px;cursor:pointer;box-shadow:0 0 20px rgba(126,229,3,.22)}
 button:active{transform:scale(.98)}
 button:disabled{opacity:.5;cursor:default}
 .note{color:var(--dim);font-size:13px;margin-top:8px}
 .modes{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .mode{flex:1;min-width:180px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;color:var(--dim);font-weight:600;font-size:14px}
-.mode.on{border-color:#7c5cff;background:rgba(124,92,255,.18);color:#fff}
+.mode.on{border-color:#7ee503;background:rgba(126,229,3,.14);color:#fff}
 .mode small{display:block;font-weight:400;color:var(--dim);margin-top:3px;font-size:12px}
 .prev{display:flex;gap:14px;align-items:center;margin-top:14px;flex-wrap:wrap}
 .prev img{width:120px;border-radius:10px}
@@ -42,11 +42,11 @@ button:disabled{opacity:.5;cursor:default}
 .card .a{color:var(--dim);font-size:13px;margin-top:3px}
 .card .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .chip{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
-.badge{font-size:11px;letter-spacing:1px;color:var(--acc2);border:1px solid rgba(139,123,255,.4);border-radius:999px;padding:3px 9px;text-transform:uppercase}
+.badge{font-size:11px;letter-spacing:1px;color:var(--acc2);border:1px solid rgba(126,229,3,.4);border-radius:999px;padding:3px 9px;text-transform:uppercase}
 .empty{color:var(--dim);font-size:14px;padding:20px 0}
 footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 /* player */
-#player{position:fixed;inset:0;background:#08081a;display:none;z-index:50;flex-direction:column}
+#player{position:fixed;inset:0;background:#000;display:none;z-index:50;flex-direction:column}
 #player.on{display:flex}
 #stage{flex:1;position:relative;overflow:hidden}
 #stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
@@ -54,20 +54,15 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 .ly{font-size:30px;font-weight:800;color:rgba(255,255,255,.28);max-width:900px;line-height:1.3;transition:color .25s}
 .ly.now{color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.6)}
 .ly.prev{color:rgba(255,255,255,.55);font-size:22px;font-weight:600}
-.bar{background:rgba(10,10,26,.92);border-top:1px solid var(--line);padding:14px 20px;display:flex;flex-direction:column;gap:12px}
+.bar{background:rgba(0,0,0,.92);border-top:1px solid var(--line);padding:14px 20px;display:flex;flex-direction:column;gap:12px}
 .seek{height:6px;background:rgba(255,255,255,.12);border-radius:99px;position:relative;cursor:pointer}
-.seek i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#7c5cff,#5a8bff);border-radius:99px}
+.seek i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#a5ff2e,#5ecf00);border-radius:99px;box-shadow:0 0 12px rgba(126,229,3,.55)}
 .ctr{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .ctr .pp{width:52px;height:52px;border-radius:50%;font-size:19px;padding:0}
 .tog{background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--dim);font-weight:600;font-size:13px;padding:9px 14px;border-radius:999px;cursor:pointer}
-.tog.onx{background:rgba(124,92,255,.25);border-color:#7c5cff;color:#fff}
+.tog.onx{background:rgba(126,229,3,.16);border-color:#7ee503;color:#d8ff82}
 .tm{font-size:12px;color:var(--dim);min-width:86px;text-align:center}
 .close{position:absolute;top:16px;right:16px;z-index:5;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;color:#fff}
-.vid{position:fixed;inset:0;background:#08081a;z-index:60;display:none;flex-direction:column}
-.vid.on{display:flex}
-.vid video{flex:1;width:100%;background:#000}
-#vstage{flex:1;position:relative;display:none}
-#kcanvas{position:absolute;inset:0;width:100%;height:100%}
 .msg{font-size:14px;color:#9ff5c0;margin-top:10px;display:none}
 .err{color:#ff9f9f}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:8px}
@@ -75,12 +70,12 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 @media(max-width:640px){.ly{font-size:22px}.ly.now{font-size:26px}}
 .modes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .mpill{padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-weight:700;font-size:13px;cursor:pointer}
-.mpill.onx{background:#ff5fa2;border-color:#ff5fa2}
+.mpill.onx{background:linear-gradient(90deg,#a5ff2e,#5ecf00);border-color:transparent;color:#0a1a00}
 .slrow{display:flex;align-items:center;gap:10px;margin:7px 0}
 .slrow label{width:118px;font-size:12px;color:rgba(255,255,255,.72);text-align:right}
-.slrow input[type=range]{flex:1;accent-color:#ff5fa2}
+.slrow input[type=range]{flex:1;accent-color:#7ee503}
 #lyr .wd{color:#fff}
-#lyr .wd.wnow{color:#ff5fa2}
+#lyr .wd.wnow{color:#a5ff2e;text-shadow:0 0 14px rgba(126,229,3,.55)}
 /* transport + queue */
 .np{display:flex;align-items:center;gap:10px;padding-bottom:2px}
 .np .nt{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -90,7 +85,7 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 .trow{display:flex;align-items:center;justify-content:center;gap:16px}
 .tbtn{background:none;border:0;color:var(--dim);font-weight:700;font-size:12px;padding:8px;cursor:pointer;display:flex;align-items:center;gap:5px}
 .tbtn svg{width:20px;height:20px;fill:currentColor}
-.tbtn.onx{color:#ff5fa2}
+.tbtn.onx{color:#7ee503}
 .trow .pp{width:62px;height:62px;border-radius:50%;font-size:22px;padding:0}
 .srow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #queuebox{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:36vh;overflow:auto;display:none}
@@ -103,63 +98,121 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 .qitem .qart{flex:1;min-width:0}
 .qitem .qt1{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qitem .qa1{color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qitem.now .qt1{color:#ff5fa2}
+.qitem.now .qt1{color:#a5ff2e}
 .qitem .qx{background:none;border:0;color:var(--dim);font-size:14px;padding:4px 6px;cursor:pointer}
-.qbtn{font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(124,92,255,.18);border:1px solid rgba(139,123,255,.4);color:#fff;cursor:pointer;font-weight:700}
+.qbtn{font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(126,229,3,.1);border:1px solid rgba(126,229,3,.35);color:#d8ff82;cursor:pointer;font-weight:700}
 #gearbtn{margin-left:auto;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:15px;border-radius:10px;padding:5px 12px;cursor:pointer}
 #setpanel{display:none;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}
 #setpanel.on{display:block}
 .setlbl{font-weight:800;font-size:13px;color:var(--dim)}
 .setrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .sopt{padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-weight:700;font-size:13px;cursor:pointer}
-.sopt.onx{background:#ff5fa2;border-color:#ff5fa2}
+.sopt.onx{background:linear-gradient(90deg,#a5ff2e,#5ecf00);border-color:transparent;color:#0a1a00}
+/* tabs + views */
+.wrap{padding-bottom:104px}
+.view{display:none}
+.view.on{display:block}
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;gap:2px;background:rgba(0,0,0,.82);border-top:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+#tabbar button{flex:1;background:none;border:0;color:var(--dim);font-size:10.5px;font-weight:700;padding:6px 2px 4px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;box-shadow:none}
+#tabbar button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabbar button.onx{color:var(--acc)}
+#tabbar button.onx svg{filter:drop-shadow(0 0 8px rgba(126,229,3,.6))}
+.hbtn{background:rgba(126,229,3,.08);border:1px solid rgba(126,229,3,.35);color:#d8ff82;font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px;cursor:pointer}
+.hbtn.onx{background:linear-gradient(90deg,#a5ff2e,#5ecf00);color:#0a1a00;border-color:transparent}
+.lrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.lrow input{flex:1;min-width:200px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:#fff;font-size:15px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header><div class="logo">RMIX</div><div class="tag">paste a YouTube link &middot; sing along with synced lyrics</div><button id="gearbtn" title="Settings">&#9881;&#65039;</button></header>
-  <div id="setpanel">
-    <div class="setlbl">Default play mode &middot; songs open in this mode</div>
-    <div class="setrow">
-      <button class="sopt" data-m="regular">Regular</button>
-      <button class="sopt" data-m="karaoke">Karaoke</button>
-      <button class="sopt" data-m="cover">Instrumental cover</button>
+
+  <div id="view-discover" class="view on">
+    <div class="panel">
+      <h2>Discover <span class="badge" style="margin-left:6px">shared</span></h2>
+      <div class="grid" id="grid"></div>
+      <div class="empty" id="empty">Loading the library...</div>
     </div>
   </div>
 
-  <div class="panel">
-    <h2>Make a karaoke version</h2>
-    <div class="reqrow" id="step1">
-      <input id="url" type="url" placeholder="Paste a YouTube link">
-      <button id="go">Make audio file</button>
-    </div>
-    <div id="step2" style="display:none">
-      <div class="prev">
-        <img id="thumb" alt="">
-        <div><div class="t" id="ptitle"></div><div class="a" id="pauthor"></div></div>
+  <div id="view-lib" class="view">
+    <div class="panel">
+      <h2>My library</h2>
+      <div id="libauth">
+        <div class="note">Sign in with your Axx Express account &middot; same login as express.axxpoc.com</div>
+        <div class="lrow" id="lrows">
+          <input id="liemail" type="email" placeholder="Email" autocomplete="email">
+          <input id="lipass" type="password" placeholder="Password" autocomplete="current-password">
+          <button id="libtn">Sign in</button>
+          <button id="lswitch" style="background:rgba(255,255,255,.07)">Create one</button>
+        </div>
+        <div class="lrow" id="nrow" style="display:none"><input id="liname" type="text" placeholder="Name (optional)"></div>
+        <div class="msg" id="lmsg"></div>
       </div>
-      <div class="modes">
-        <div class="mode on" id="m-vocals">Vocals off<small>the real track with the vocals stripped out</small></div>
-        <div class="mode" id="m-cover">Instrumental cover<small>same song, backing rebuilt with its own instruments</small></div>
+      <div id="libmain" style="display:none">
+        <div class="np" style="margin-bottom:10px"><div style="min-width:0;flex:1"><div class="nt" id="lwho"></div><div class="na" id="lwho2"></div></div><button class="tog" id="lout">Sign out</button></div>
+        <div class="grid" id="mygrid"></div>
+        <div class="empty" id="myempty" style="display:none">Nothing saved yet. Tap Save on any song in Discover.</div>
       </div>
-      <div style="margin-top:14px"><button id="mkvideo">Create video</button></div>
     </div>
-    <div id="step3" style="display:none">
-      <div class="note" id="lyrnote"></div>
-      <textarea id="lyrtext" class="lyrbox" spellcheck="false" placeholder="Lyrics appear here when they're found. Edit them if you want, one line per line. Add [mm:ss] at the start of a line to pin its time, otherwise they sync automatically."></textarea>
-      <div style="margin-top:12px"><button id="syncsave">Sync &amp; save video</button> <button id="back2" style="background:rgba(255,255,255,.07)">Back</button></div>
-    </div>
-    <div class="note" id="note">Audio comes straight from the link. Karaoke strips the vocals off the real track for singing along; the instrumental cover is the same song with vocals off and no lyrics on screen.</div>
-    <div class="msg" id="msg"></div>
   </div>
 
-  <div class="panel">
-    <h2>The library <span class="badge" style="margin-left:6px">shared</span></h2>
-    <div class="grid" id="grid"></div>
-    <div class="empty" id="empty">Loading the library...</div>
+  <div id="view-make" class="view">
+    <div class="panel">
+      <h2>Add music to RMIX</h2>
+      <div id="gatelock" style="display:block">
+        <div class="note">Adding music is limited to the RMIX admin.</div>
+        <div style="margin-top:10px"><button id="golock">Sign in to continue</button></div>
+      </div>
+      <div id="makebody" style="display:none">
+        <div class="reqrow" id="step1">
+          <input id="url" type="url" placeholder="Paste a YouTube link">
+          <button id="go">Make audio file</button>
+        </div>
+        <div id="step2" style="display:none">
+          <div class="prev">
+            <img id="thumb" alt="">
+            <div><div class="t" id="ptitle"></div><div class="a" id="pauthor"></div></div>
+          </div>
+          <div class="modes">
+            <div class="mode on" id="m-vocals">Vocals off<small>the real track with the vocals stripped out</small></div>
+            <div class="mode" id="m-cover">Instrumental cover<small>same song, backing rebuilt with its own instruments</small></div>
+          </div>
+          <div style="margin-top:14px"><button id="mkvideo">Add lyrics</button></div>
+        </div>
+        <div id="step3" style="display:none">
+          <div class="note" id="lyrnote"></div>
+          <textarea id="lyrtext" class="lyrbox" spellcheck="false" placeholder="Lyrics appear here when they're found. Edit them if you want, one line per line. Add [mm:ss] at the start of a line to pin its time, otherwise they sync automatically."></textarea>
+          <div style="margin-top:12px"><button id="syncsave">Sync &amp; save</button> <button id="back2" style="background:rgba(255,255,255,.07)">Back</button></div>
+        </div>
+        <div class="note" id="note">Audio comes straight from the link. Karaoke strips the vocals off the real track for singing along; the instrumental cover is the same song with vocals off and no lyrics on screen.</div>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-set" class="view">
+    <div class="panel">
+      <h2>Settings</h2>
+      <div id="setpanel" style="display:block;border:0;padding:0;margin:0;background:none">
+        <div class="setlbl">Default play mode &middot; songs open in this mode</div>
+        <div class="setrow">
+          <button class="sopt" data-m="regular">Regular</button>
+          <button class="sopt" data-m="karaoke">Karaoke</button>
+          <button class="sopt" data-m="cover">Instrumental cover</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <footer>RMIX &middot; karaoke versions are for personal sing-along use.</footer>
+</div>
+
+<div id="tabbar">
+  <button data-t="discover" class="onx"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Discover</span></button>
+  <button data-t="lib"><svg viewBox="0 0 24 24"><path d="M12 21C7 16.6 3 13.3 3 9.3 3 6.4 5.2 4 8.1 4c1.9 0 3.4 1 3.9 2.3C12.5 5 14 4 15.9 4 18.8 4 21 6.4 21 9.3c0 4-4 7.3-9 11.7z"/></svg><span>My library</span></button>
+  <button data-t="make"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Add music</span></button>
+  <button data-t="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h.1a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
 </div>
 
 <div id="player">
@@ -184,12 +237,10 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
       <button class="tbtn" id="tnext" onclick="nextTrack()" title="Next">&#9197;</button>
       <button class="tbtn" id="trep" onclick="tRepeat()" title="Repeat"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
     </div>
-    <div id="modes" class="modes" style="display:none;justify-content:center"></div>
     <div class="srow">
       <button class="tog" id="tbass" onclick="tBass()">Bass boost</button>
       <button class="tog" id="t8d" onclick="t8d()">8D audio</button>
       <button class="tog" id="trev" onclick="tRev()">Reverb</button>
-      <button class="tog" onclick="openVideo()">Watch video</button>
     </div>
     <div id="queuebox">
       <div class="qhead">
@@ -202,15 +253,68 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
   </div>
 </div>
 
-<div class="vid" id="vidbox">
-  <button class="close" onclick="closeVideo()">Close</button>
-  <video id="vid" controls playsinline></video>
-  <div id="vstage"><canvas id="kcanvas"></canvas></div>
-</div>
-
 <script>
 const API = "https://rmix-api.jacobuslucasbrandt.workers.dev";
 const $ = id => document.getElementById(id);
+
+/* ---------- tabs ---------- */
+function showTab(t){
+  ["discover","lib","make","set"].forEach(v=>{ const el=$("view-"+v); if(el) el.classList.toggle("on", v===t); });
+  document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("onx", b.dataset.t===t));
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("#tabbar button").forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+$("gearbtn").onclick=()=>showTab("set");
+showTab("discover");
+
+/* ---------- account: same accounts as express.axxpoc.com ---------- */
+let RMTOK=null, ME=null, SAVED=[];
+try{ RMTOK=localStorage.getItem("rmix_tok")||null; }catch(e){}
+async function authFetch(path, body){
+  const b=Object.assign({}, body||{});
+  if(RMTOK) b.token=RMTOK;
+  const r=await fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
+  return r.json();
+}
+function lmsg(t,e){ const m=$("lmsg"); if(!m) return; m.style.display=t?"block":"none"; m.className="msg"+(e?" err":""); m.textContent=t; }
+function renderAuth(){
+  $("libauth").style.display = ME ? "none" : "block";
+  $("libmain").style.display = ME ? "block" : "none";
+  if(ME){ $("lwho").textContent = ME.name || ME.un || ME.email; $("lwho2").textContent = ME.email + (ME.admin ? " \u00b7 admin" : ""); }
+  const isAdm = !!(ME && ME.admin);
+  $("gatelock").style.display = isAdm ? "none" : "block";
+  $("makebody").style.display = isAdm ? "block" : "none";
+  loadMyLib();
+}
+async function refreshAuth(){
+  if(RMTOK){ const j=await authFetch("/api/auth/me"); if(j&&j.ok){ ME=j; } else { ME=null; RMTOK=null; try{ localStorage.removeItem("rmix_tok"); }catch(e){} } }
+  else ME=null;
+  renderAuth();
+}
+let lmode="in";
+$("lswitch").onclick=()=>{
+  lmode = lmode==="in" ? "up" : "in";
+  $("lswitch").textContent = lmode==="up" ? "I have an account" : "Create one";
+  $("libtn").textContent = lmode==="up" ? "Create account" : "Sign in";
+  $("nrow").style.display = lmode==="up" ? "flex" : "none";
+  lmsg("");
+};
+$("libtn").onclick=async()=>{
+  const btn=$("libtn"); btn.disabled=true;
+  const em=$("liemail").value.trim(), pw=$("lipass").value;
+  if(!em||!pw){ lmsg("Enter your email and password.", true); btn.disabled=false; return; }
+  if(lmode==="up" && pw.length<6){ lmsg("Password must be at least 6 characters.", true); btn.disabled=false; return; }
+  lmsg("Checking...", false);
+  const body={email:em,password:pw}; if(lmode==="up") body.name=$("liname").value.trim();
+  const j=await authFetch(lmode==="up"?"/api/auth/signup":"/api/auth/login", body);
+  if(j&&j.ok){ RMTOK=j.token; ME=j; try{ localStorage.setItem("rmix_tok", j.token); }catch(e){} lmsg(""); renderAuth(); }
+  else lmsg((j&&j.error)||"Couldn't sign in.", true);
+  btn.disabled=false;
+};
+$("lout").onclick=async()=>{ try{ await authFetch("/api/auth/signout"); }catch(e){}
+  RMTOK=null; ME=null; SAVED=[]; try{ localStorage.removeItem("rmix_tok"); }catch(e){}
+  renderAuth(); };
+$("golock").onclick=()=>showTab("lib");
 
 /* ---------- generator ---------- */
 let job = null;
@@ -233,7 +337,7 @@ $("go").onclick = async () => {
     $("m-vocals").classList.add("on"); $("m-cover").classList.remove("on");
     msg("Found it: "+meta.title+". Making the audio file...");
     busy(btn,"Making the audio file...");
-    const r = await fetch(API+"/audio", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({url, slug:job.slug})});
+    const r = await fetch(API+"/audio", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({url, slug:job.slug, token:RMTOK||""})});
     const j = await r.json();
     if(j.error) throw new Error(j.error);
     job.duration = j.duration;
@@ -260,7 +364,7 @@ $("mkvideo").onclick = async () => {
   $("step2").style.display="none"; $("step3").style.display="block";
   $("lyrtext").value = lrc;
   $("lyrnote").textContent = found ? "Lyrics found and time-synced. Edit anything you want, then sync & save." : "Couldn't find lyrics automatically. Paste them in, one line per line, and they'll sync automatically.";
-  unbusy(btn,"Create video");
+  unbusy(btn,"Add lyrics");
 };
 
 $("back2").onclick = ()=>{ $("step3").style.display="none"; $("step2").style.display="block"; };
@@ -297,19 +401,19 @@ $("syncsave").onclick = async () => {
   const btn=$("syncsave"); busy(btn,"Syncing...");
   try{
     const lrc = parseLrcText($("lyrtext").value, job.duration||200);
-    const body = {slug:job.slug, title:job.title, artist:job.author, videoId:job.videoId, cover:job.cover||job.thumb, duration:job.duration, lrc, mode:job.mode};
+    const body = {slug:job.slug, title:job.title, artist:job.author, videoId:job.videoId, cover:job.cover||job.thumb, duration:job.duration, lrc, mode:job.mode, token:RMTOK||""};
     if(job.mode==="cover"){ busy(btn,"Building the backing track..."); body.beats = await analyzeBacking(API+"/audio/"+job.slug); }
     const r = await fetch(API+"/song", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
     const j = await r.json();
     if(j.error) throw new Error(j.error);
-    msg("Saved. Opening the video...");
+    msg("Saved. Opening the player...");
     await loadLibrary();
     let i = window.LIB.findIndex(s=>s.slug===job.slug);
     if(i<0){ window.LIB.push({slug:job.slug,title:job.title,artist:job.author,cover:job.cover||job.thumb,duration:job.duration,mode:job.mode,kv:true}); i=window.LIB.length-1; renderGrid(); }
     $("step3").style.display="none"; $("step1").style.display="flex"; $("url").value="";
-    unbusy(btn,"Sync & save video"); unbusy($("go"),"Make audio file");
-    openPlayer(i, true);
-  }catch(e){ msg("Couldn't save: "+e.message, true); unbusy(btn,"Sync & save video"); }
+    unbusy(btn,"Sync & save"); unbusy($("go"),"Make audio file");
+    openPlayer(i);
+  }catch(e){ msg("Couldn't save: "+e.message, true); unbusy(btn,"Sync & save"); }
 };
 
 /* beat + bass analysis for the instrumental cover: reads the real track, finds its tempo, beat grid and bass notes so the rebuilt instruments follow the same song */
@@ -367,6 +471,35 @@ async function analyzeBacking(aurl){
 }
 
 /* ---------- library ---------- */
+function renderGrid(){
+  const g=$("grid"); if(!g) return;
+  const songs=window.LIB||[];
+  g.innerHTML="";
+  $("empty").style.display = songs.length ? "none" : "block";
+  if(!songs.length) $("empty").textContent = "Nothing here yet. Songs you add will show up in Discover.";
+  songs.forEach(s=>g.appendChild(cardFor(s)));
+}
+function cardFor(s){
+  const c=document.createElement("div"); c.className="card";
+  c.innerHTML = `<img loading="lazy" src="${s.cover}" alt="${s.title}">
+    <div class="meta"><div class="t">${s.title}</div><div class="a">${s.artist||""}</div>
+    <div class="row"><span class="chip">${fmt(s.duration)}</span><span class="chip">${s.mode==="cover"?"instrumental cover":"karaoke"}</span><span class="chip">lyrics synced</span></div></div>`;
+  const i=(window.LIB||[]).indexOf(s);
+  c.onclick = ()=> openPlayer(i);
+  const qb=document.createElement("button"); qb.className="qbtn"; qb.textContent="+ Queue";
+  qb.onclick=(ev)=>{ ev.stopPropagation(); addToQueue(i); };
+  c.querySelector(".row").appendChild(qb);
+  const hb=document.createElement("button"); hb.className="hbtn"+(SAVED.indexOf(s.slug)>=0?" onx":"");
+  hb.textContent = SAVED.indexOf(s.slug)>=0 ? "\u2665 Saved" : "\u2661 Save";
+  hb.onclick=async(ev)=>{ ev.stopPropagation();
+    if(!ME){ showTab("lib"); lmsg("Sign in to save songs to your library."); return; }
+    const has=SAVED.indexOf(s.slug)>=0;
+    const j=await authFetch("/api/lib",{op:has?"remove":"add",slug:s.slug});
+    if(j&&j.ok){ SAVED=j.slugs; renderGrid(); loadMyLib(); }
+  };
+  c.querySelector(".row").appendChild(hb);
+  return c;
+}
 async function loadLibrary(){
   let songs=[];
   try{ const lib = await (await fetch("library.json",{cache:"no-store"})).json(); songs = lib.songs.slice(); }catch(e){}
@@ -374,21 +507,19 @@ async function loadLibrary(){
     const kv = await (await fetch(API+"/songs",{cache:"no-store"})).json();
     kv.forEach(s=>{ if(!songs.find(x=>x.slug===s.slug)) songs.push({slug:s.slug,title:s.title,artist:s.artist,cover:s.cover,duration:s.duration,mode:s.mode,kv:true}); });
   }catch(e){}
-  const g=$("grid"); g.innerHTML="";
-  $("empty").style.display = songs.length ? "none" : "block";
-  if(!songs.length) $("empty").textContent = "The library is warming up. Make a karaoke version above and it'll appear here.";
-  songs.forEach(s=>{
-    const c=document.createElement("div"); c.className="card";
-    c.innerHTML = `<img loading="lazy" src="${s.cover}" alt="${s.title}">
-      <div class="meta"><div class="t">${s.title}</div><div class="a">${s.artist||""}</div>
-      <div class="row"><span class="chip">${fmt(s.duration)}</span><span class="chip">${s.mode==="cover"?"instrumental cover":"karaoke"}</span><span class="chip">lyrics synced</span></div></div>`;
-    c.onclick = ()=> openPlayer(songs.indexOf(s));
-    const qb=document.createElement("button"); qb.className="qbtn"; qb.textContent="+ Queue";
-    qb.onclick=(ev)=>{ ev.stopPropagation(); addToQueue(songs.indexOf(s)); };
-    c.querySelector(".row").appendChild(qb);
-    g.appendChild(c);
-  });
   window.LIB = songs;
+  renderGrid();
+  loadMyLib();
+}
+async function loadMyLib(){
+  const box=$("mygrid"); if(!box) return;
+  if(!ME){ box.innerHTML=""; $("myempty").style.display="none"; return; }
+  try{ const j=await authFetch("/api/lib"); if(j&&j.ok) SAVED=j.slugs; }catch(e){}
+  renderGrid();
+  box.innerHTML="";
+  const songs=(window.LIB||[]).filter(s=>SAVED.indexOf(s.slug)>=0);
+  $("myempty").style.display = songs.length ? "none" : "block";
+  songs.forEach(s=>box.appendChild(cardFor(s)));
 }
 function fmt(s){ s=Math.round(s||0); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
 
@@ -412,13 +543,13 @@ async function audioUrl(i){
   if(s.kv || s.mode) return API+"/audio/"+s.slug;
   return s.audio;
 }
-function openPlayer(i, video){
+function openPlayer(i){
   if(!QUEUE.includes(i)){ QUEUE.push(i); qpos=QUEUE.length-1; }
   else { qpos=QUEUE.indexOf(i); }
   renderQueue();
-  playIndex(i, video);
+  playIndex(i);
 }
-async function playIndex(i, video){
+async function playIndex(i){
   cur=i; const s=window.LIB[i];
   $("art").src = s.cover;
   $("nowt").textContent = s.title; $("nowa").textContent = s.artist||"";
@@ -435,7 +566,7 @@ async function playIndex(i, video){
   LRC=[]; SYN=null; WORDS=null; WORDSmap={}; HASSTEMS=false;
   if(STEMELS){ Object.values(STEMELS).forEach(x=>{ try{ x.el.pause(); x.el.removeAttribute("src"); x.el.load(); }catch(e){} }); }
   STEMELS=null; STEMG=null;
-  curMode = s.mode || (s.video?"none":"none");
+  curMode = s.mode || "none";
   const lrcsrc = s.lrcurl || s.lrc;
   if(lrcsrc){ try{ LRC = parseLRC(await (await fetch(lrcsrc)).text()); }catch(e){} }
   if(s.kv || s.mode){
@@ -455,10 +586,7 @@ async function playIndex(i, video){
           if(cr.found && cr.cover){
             $("art").src = cr.cover;
             s.cover = cr.cover; s.official = 1;
-            try{
-              const rec2 = await (await fetch(API+"/song/"+s.slug,{cache:"no-store"})).json();
-              if(rec2 && rec2.lrc){ rec2.cover = cr.cover; await fetch(API+"/song",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec2)}); }
-            }catch(e){}
+            try{ await fetch(API+"/coverart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:s.slug,cover:cr.cover})}); }catch(e){}
           }
         }).catch(()=>{});
     }
@@ -469,11 +597,10 @@ async function playIndex(i, video){
   const wordsrc = s.words;
   if(wordsrc){ try{ WORDS = await (await fetch(wordsrc)).json(); WORDS.forEach(e=>WORDSmap[e.i]=e); }catch(e){ WORDS=null; WORDSmap={}; } }
   buildLyr();
-  if(HASSTEMS){ ensureStems(); buildModeUI(); setMode(curMode); }
+  if(HASSTEMS){ ensureStems(); setMode(curMode); }
   applyMode();
   audio.play().then(()=>{ $("pp").innerHTML="&#10074;&#10074;"; }).catch(()=>{});
   location.hash = "#play-"+s.slug;
-  if(video) openVideo();
 }
 function applyMode(){
   if(HASSTEMS || !actx) return;
@@ -664,7 +791,7 @@ function ensureStems(){
       g.connect(p1); p1.connect(p2); tail=p2;
     }
     tail.connect(mixG);
-    el.onerror=()=>{ if(name==="drums"||name==="instrumental"){ HASSTEMS=false; STEMELS=null; buildModeUI(); } };
+    el.onerror=()=>{ if(name==="drums"||name==="instrumental"){ HASSTEMS=false; STEMELS=null; } };
     STEMELS[name]={el:el,gain:g};
   });
   STEMG={instrumental:0,lead:0,backup:0,drums:0,piano:0,bass:0,guitar:0,other:0};
@@ -681,7 +808,6 @@ function setMode(m){
   if(!HASSTEMS||!STEMELS||!audio||!actx) return;
   curMode=m;
   switchLock=performance.now();
-  document.querySelectorAll("#modes .mpill").forEach(b=>b.classList.toggle("onx", b.dataset.m===m));
   stopSynth();
   const want = m==="regular" ? {} : {instrumental:1};
   if(m==="cover"){ want.other=0.55; }
@@ -702,14 +828,6 @@ function stemSyncAll(){
     else if(st.el.paused){ try{ st.el.play().catch(()=>{}); }catch(e){} }
   }
 }
-function buildModeUI(){
-  const box=$("modes");
-  box.style.display="none"; box.innerHTML="";
-  [["regular","Regular"],["karaoke","Karaoke"],["cover","Instrumental cover"]].forEach(p=>{
-    const b=document.createElement("button"); b.className="mpill"+(p[0]===curMode?" onx":""); b.textContent=p[1]; b.dataset.m=p[0];
-    b.onclick=()=>setMode(p[0]); box.appendChild(b);
-  });
-}
 function syncSetUI(){
   const sp=$("setpanel"); if(!sp) return;
   let dm=null; try{ dm=localStorage.getItem("rmixDefMode"); }catch(e){}
@@ -718,7 +836,7 @@ function syncSetUI(){
 }
 (function initSettings(){
   const g=$("gearbtn"), sp=$("setpanel"); if(!g||!sp) return;
-  g.onclick=()=>{ sp.classList.toggle("on"); syncSetUI(); };
+  g.onclick=()=>showTab("set");
   sp.querySelectorAll(".sopt").forEach(b=>b.onclick=()=>{ try{ localStorage.setItem("rmixDefMode", b.dataset.m); }catch(e){} syncSetUI(); });
   syncSetUI();
 })();
@@ -802,129 +920,12 @@ const _playWatch = setInterval(()=>{}, 1e9);
 document.addEventListener("play", ()=>{ if(curMode==="cover" && !HASSTEMS) startSynth(); }, true);
 document.addEventListener("pause", ()=>{ stopSynth(); }, true);
 
-/* ---------- video screen ---------- */
-let vRAF=null;
-function openVideo(){
-  const s=window.LIB[cur]; if(!s) return;
-  if(s.video){ const v=$("vid"); v.src=s.video; $("vidbox").classList.add("on"); $("vid").style.display="block"; $("vstage").style.display="none"; v.play().catch(()=>{}); return; }
-  $("vidbox").classList.add("on"); $("vid").style.display="none"; $("vstage").style.display="block";
-  const cv=$("kcanvas"); fitCanvas(cv);
-  cancelAnimationFrame(vRAF); loopKaraoke(cv);
-}
-function closeVideo(){ const v=$("vid"); v.pause(); v.src=""; $("vidbox").classList.remove("on"); cancelAnimationFrame(vRAF); }
-function fitCanvas(cv){ cv.width = Math.max(2, cv.clientWidth*devicePixelRatio); cv.height = Math.max(2, cv.clientHeight*devicePixelRatio); }
-window.addEventListener("resize", ()=>{ const cv=$("kcanvas"); if($("vstage").style.display==="block") fitCanvas(cv); });
 
-/* sing-king style karaoke canvas: big bold uppercase, pink fill sweeps each word, bouncing ball, 3-2-1 countdown, RMIX logo bottom right */
-function loopKaraoke(cv){
-  const ctx=cv.getContext("2d");
-  const draw=()=>{
-    const W=cv.width, H=cv.height, t=audio?audio.currentTime:0;
-    ctx.fillStyle="#08081a"; ctx.fillRect(0,0,W,H);
-    const g=ctx.createRadialGradient(W*0.7,H*0.2,10,W*0.7,H*0.2,W*0.9);
-    g.addColorStop(0,"rgba(60,30,110,.35)"); g.addColorStop(1,"rgba(8,8,26,0)");
-    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-    ctx.textAlign="center"; ctx.textBaseline="middle";
-    let idx=-1; for(let i=0;i<LRC.length;i++){ if(LRC[i].t<=t) idx=i; else break; }
-    const next = LRC[idx+1];
-    if(idx<0 && LRC.length){
-      const first=LRC[0].t, remain=first-t;
-      if(remain>0 && remain<=3.05){
-        const n=Math.ceil(remain);
-        ctx.font="800 "+Math.round(H*0.22)+"px -apple-system,'Segoe UI',Roboto,sans-serif";
-        ctx.fillStyle="rgba(255,255,255,.9)";
-        ctx.fillText(String(n), W/2, H/2);
-        ctx.font="600 "+Math.round(H*0.035)+"px -apple-system,sans-serif";
-        ctx.fillStyle="rgba(255,255,255,.45)";
-        ctx.fillText("GET READY", W/2, H/2+H*0.14);
-      }
-    }
-    if(idx>=0){
-      const line=LRC[idx], lineEnd = next? next.t : (line.t+4);
-      const size=Math.round(H*0.085), gap=Math.round(size*0.45);
-      ctx.font="800 "+size+"px -apple-system,'Segoe UI',Roboto,sans-serif";
-      const words=(line.txt||"").toUpperCase().split(/\s+/).filter(Boolean);
-      const maxW=W*0.82; const rows=[]; let row=[];
-      words.forEach(word=>{
-        const test=row.concat([word]).join(" ");
-        if(ctx.measureText(test).width>maxW && row.length){ rows.push(row); row=[]; }
-        row.push(word);
-      });
-      if(row.length) rows.push(row);
-      const totalH=rows.length*size+(rows.length-1)*gap;
-      const top=H/2-totalH/2+size/2;
-      let wts;
-      const W2=WORDSmap && WORDSmap[idx];
-      if(W2 && W2.words && W2.words.length===words.length){
-        const span=Math.max(lineEnd-line.t,0.01);
-        wts=W2.words.map(ww=>Math.min(0.999,Math.max(0,(ww.t-line.t)/span)));
-      } else {
-        const chars=words.map(x=>x.length+1), tot=chars.reduce((a,b)=>a+b,0)||1;
-        let acc=0; wts=words.map(word=>{ const s0=acc/tot; acc+=word.length+1; return s0; });
-      }
-      const fill=Math.min(1,Math.max(0,(t-line.t)/(lineEnd-line.t)));
-      let wi=words.length-1;
-      for(let i=0;i<words.length;i++){ if(fill>=wts[i]) wi=i; }
-      let rowIdx=0, inRow=0, seen=0;
-      for(let ri=0;ri<rows.length;ri++){ if(wi<seen+rows[ri].length){ rowIdx=ri; inRow=wi-seen; break; } seen+=rows[ri].length; }
-      // draw all rows dim, current row brighter
-      let y=top;
-      rows.forEach((r,ri)=>{
-        const rowTxt=r.join(" ");
-        const rowW=ctx.measureText(rowTxt).width;
-        let x=W/2-rowW/2;
-        ctx.fillStyle = ri===rowIdx ? "rgba(255,255,255,.25)" : "rgba(255,255,255,.16)";
-        r.forEach(word=>{
-          const wW=ctx.measureText(word).width;
-          ctx.fillText(word, x+wW/2, y);
-          x+=wW+ctx.measureText(" ").width;
-        });
-        y+=size+gap;
-      });
-      // pink fill sweeping the current row's words
-      y=top+rowIdx*(size+gap);
-      {
-        const r=rows[rowIdx];
-        const rowW=ctx.measureText(r.join(" ")).width;
-        let x=W/2-rowW/2;
-        r.forEach((word,ii)=>{
-          const wW=ctx.measureText(word).width;
-          const wIndex=globalIndex(rowIdx, ii, rows);
-          const wt=wts[wIndex], wt2=wts[wIndex+1]!==undefined?wts[wIndex+1]:1;
-          if(wt!==undefined){
-            const p=wt2>wt?Math.min(1,Math.max(0,(fill-wt)/(wt2-wt))):0;
-            if(p>0){
-              ctx.save(); ctx.beginPath(); ctx.rect(x, y-size*0.75, wW*p, size*1.5); ctx.clip();
-              ctx.fillStyle="#ff5fa2"; ctx.fillText(word, x+wW/2, y); ctx.restore();
-            }
-          }
-          x+=wW+ctx.measureText(" ").width;
-        });
-      }
-      // bouncing ball over the current word
-      ctx.font="800 "+size+"px -apple-system,'Segoe UI',Roboto,sans-serif";
-      const r=rows[rowIdx];
-      const rowW=ctx.measureText(r.join(" ")).width;
-      let bx=W/2-rowW/2;
-      for(let i=0;i<inRow;i++) bx+=ctx.measureText(r[i]+" ").width;
-      bx+=ctx.measureText(r[inRow]).width/2;
-      const hop=Math.abs(Math.sin(((t*1.6)%1)*Math.PI))*size*0.45;
-      ctx.beginPath(); ctx.arc(bx, top+rowIdx*(size+gap)-size*0.5-hop, size*0.12, 0, 7);
-      ctx.fillStyle="#ff5fa2"; ctx.fill();
-    }
-    ctx.font="800 "+Math.round(H*0.028)+"px -apple-system,sans-serif";
-    ctx.fillStyle="rgba(255,255,255,.35)"; ctx.textAlign="right";
-    ctx.fillText("RMIX", W-W*0.035, H-H*0.045);
-    ctx.textAlign="center";
-    vRAF=requestAnimationFrame(draw);
-  };
-  draw();
-}
-function globalIndex(rowIdx, inRow, rows){ let c=0; for(let r=0;r<rowIdx;r++) c+=rows[r].length; return c+inRow; }
 
 loadLibrary();
 setRepeatUI();
 if(SHUFFLE) $("tshuf").classList.add("onx");
+refreshAuth();
 </script>
 </body>
 </html>
