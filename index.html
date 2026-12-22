@@ -1082,6 +1082,8 @@ async function playIndex(i,forced){
   $("nowt").textContent = s.title; $("nowa").textContent = s.artist||"";
   requestAnimationFrame(()=>applyMarquee());
   if(!audio){ audio = makeAudio(); }
+  if(wantGraph(s) && !actx){ setupAudio(); }
+  if(actx && actx.state!=="running"){ try{ actx.resume(); }catch(e){} }
 
   audio.src = await audioUrl(i);
   LRC=[]; SYN=null; WORDS=null; WORDSmap={}; HASSTEMS=false;
@@ -1313,7 +1315,7 @@ function normMode(v){ return (v==="karaoke"||v==="cover"||v==="regular")?v:"regu
 function wantGraph(s){
   if(s && s.stems) return true;
   if(BASSMODE>0 || window._e8d || (wet && wet.gain.value>0)) return true;
-  return !!(curMode && curMode!=="regular" && curMode!=="none");
+  return false;
 }
 function makeAudio(){
   const a = new Audio(); a.preload="auto"; a.crossOrigin="anonymous";
@@ -1336,6 +1338,7 @@ function rebuildPlainAudio(){
 }
 function setupAudio(){
   actx = new (window.AudioContext||window.webkitAudioContext)();
+  try{ actx.onstatechange=()=>{ try{ if(audio && !audio.paused && (actx.state==="suspended"||actx.state==="interrupted")) actx.resume(); }catch(e){} }; }catch(e){}
   bass = actx.createBiquadFilter(); bass.type="lowshelf"; bass.frequency.value=70; bass.gain.value=0;
   bsub = actx.createBiquadFilter(); bsub.type="lowshelf"; bsub.frequency.value=32; bsub.gain.value=0;
   dry = actx.createGain(); dry.gain.value=1;
