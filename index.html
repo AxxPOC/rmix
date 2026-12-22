@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261222i: Discover tab + bottom tab bar (Discover / My library / Add music / Settings), My library uses the express.axxpoc.com accounts, Add music admin-only, video mode removed, black + radiant axxpoc green theme -->
+<!-- rmix build 20261222j: Discover tab + bottom tab bar (Discover / My library / Add music / Settings), My library uses the express.axxpoc.com accounts, Add music admin-only, video mode removed, black + radiant axxpoc green theme -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <style>
 :root{--bg:#000;--panel:rgba(255,255,255,.04);--line:rgba(126,229,3,.16);--txt:#fff;--dim:#9aa695;--acc:#7ee503;--acc2:#b6ff5e}
@@ -570,14 +570,6 @@ async function playIndex(i){
   const lrcsrc = s.lrcurl || s.lrc;
   if(lrcsrc){ try{ LRC = parseLRC(await (await fetch(lrcsrc)).text()); }catch(e){} }
   if(s.kv || s.mode){
-    try{
-      const rec = await (await fetch(API+"/song/"+s.slug,{cache:"no-store"})).json();
-      if(rec.lrc && rec.lrc.length) LRC = rec.lrc;
-      HASSTEMS = !!rec.stems;
-      if(HASSTEMS){ let dm=null; try{ dm=localStorage.getItem("rmixDefMode"); }catch(e){}
-        curMode = dm || "regular"; }
-      else { curMode = rec.mode || "vocals"; SYN = curMode==="cover" ? (rec.beats||null) : null; }
-    }catch(e){}
     // official album/song cover when listening to the audio: swap the youtube thumb
     // for the real cover and save it so every play after this shows it too
     if(!s.official && /i\.ytimg\.com/.test(String(s.cover||""))){
