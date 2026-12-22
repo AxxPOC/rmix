@@ -126,6 +126,9 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 .lrow input{flex:1;min-width:200px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:#fff;font-size:15px}
 .slist{display:flex;flex-direction:column;gap:4px;margin-top:10px}
 .ebadge{background:#e5484d;color:#fff;font-size:9px;font-weight:700;border-radius:3px;padding:1px 4px;vertical-align:2px;margin-left:4px}
+.mkb{display:inline-block;font-size:9px;font-weight:700;border-radius:3px;padding:1px 5px;margin-left:4px;vertical-align:2px}
+.kb{color:#7ee503;border:1px solid #3f6400}
+.ib{color:#b18cff;border:1px solid #55398a}
 .srow{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;cursor:pointer;transition:background .12s}
 .srow:hover{background:rgba(255,255,255,.05)}
 .srow img{width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none;background:rgba(255,255,255,.06)}
@@ -171,9 +174,8 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
     <div class="panel">
       <h2>Discover</h2>
       <div style="display:flex;gap:8px;margin-top:12px">
-        <input id="dsearch" placeholder="Search songs, artists, albums" style="flex:1;min-width:160px;background:#17171c;border:1px solid #2a2a33;border-radius:10px;padding:10px 12px;color:#fff;outline:none">
+        <input id="dsearch" placeholder="Search songs, artists, albums, genres" style="flex:1;min-width:160px;background:#17171c;border:1px solid #2a2a33;border-radius:10px;padding:10px 12px;color:#fff;outline:none">
       </div>
-      <div id="genrefilters" class="setrow" style="margin-top:10px;flex-wrap:wrap;display:none"></div>
       <div class="slist" id="grid"></div>
       <div class="empty" id="empty">Loading the library...</div>
     </div>
@@ -604,40 +606,23 @@ async function analyzeBacking(aurl){
 }
 
 /* ---------- library ---------- */
-let DQ="", DGEN="";
+let DQ="";
 function renderGrid(){
   const g=$("grid"); if(!g) return;
   let songs=(window.LIB||[]).filter(s=>s.status!=="cooking" && s.audio && (s.duration||0)>0);
-  if(DGEN){ songs=songs.filter(s=>(s.genre||"").toLowerCase()===DGEN); }
-  if(DQ){ const q=DQ.toLowerCase(); songs=songs.filter(s=>(((s.title||"")+" "+(s.artist||"")+" "+(s.album||"")).toLowerCase().indexOf(q)>=0)); }
+  if(DQ){ const q=DQ.toLowerCase(); songs=songs.filter(s=>(((s.title||"")+" "+(s.artist||"")+" "+(s.album||"")+" "+(s.genre||"")).toLowerCase().indexOf(q)>=0)); }
   g.innerHTML="";
   $("empty").style.display = songs.length ? "none" : "block";
-  if(!songs.length) $("empty").textContent = ((window.LIB||[]).length && (DQ||DGEN)) ? "Nothing matches that yet." : "Nothing here yet. Songs you add will show up in Discover.";
+  if(!songs.length) $("empty").textContent = ((window.LIB||[]).length && DQ) ? "Nothing matches that yet." : "Nothing here yet. Songs you add will show up in Discover.";
   songs.forEach(s=>g.appendChild(rowFor(s)));
-  genreChips();
   requestAnimationFrame(()=>applyMarquee(g));
-}
-function genreChips(){
-  const songs=(window.LIB||[]).filter(s=>s.status!=="cooking" && s.audio && (s.duration||0)>0);
-  const gs=[...new Set(songs.map(s=>(s.genre||"").trim()).filter(Boolean))];
-  const box=$("genrefilters"); if(!box) return;
-  box.innerHTML="";
-  if(gs.length<2){ box.style.display="none"; return; }
-  box.style.display="flex";
-  const mk=(label,v)=>{
-    const b=document.createElement("button"); b.className="sopt"+(DGEN===v?" onx":""); b.textContent=label;
-    b.onclick=()=>{ DGEN=v; renderGrid(); };
-    box.appendChild(b);
-  };
-  mk("All","");
-  gs.forEach(gn=>mk(gn,gn.toLowerCase()));
 }
 $("dsearch").oninput=(e)=>{ DQ=e.target.value.trim(); renderGrid(); };
 function cardFor(s, extra){
   const c=document.createElement("div"); c.className="card";
   c.innerHTML = `<img loading="lazy" src="${s.cover}" alt="${s.title}">
-    <div class="meta"><div class="t">${s.title}</div><div class="a">${s.artist||""}</div>
-    <div class="row"><span class="chip">${fmt(s.duration)}</span><span class="chip">${s.mode==="cover"?"instrumental cover":"karaoke"}</span><span class="chip">lyrics synced</span></div></div>`;
+    <div class="meta"><div class="t">${s.title}${s.explicit?' <span class="ebadge">E</span>':''}</div><div class="a">${s.artist||""}</div>
+    <div class="row">${s.mode==="cover"?'<span class="mkb ib">I</span>':'<span class="mkb kb">K</span>'}<span class="chip">${fmt(s.duration)}</span><span class="chip">${s.mode==="cover"?"instrumental cover":"karaoke"}</span><span class="chip">lyrics synced</span></div></div>`;
   const i=(window.LIB||[]).indexOf(s);
   c.onclick = ()=> playInline(i);
   c.querySelector(".row").appendChild(dotsBtn(s));
@@ -659,7 +644,7 @@ function rowFor(s, extra){
   c.title = cooking ? "Still cooking \u2014 it lands here when it's ready" : "Play "+(s.title||"");
   c.innerHTML = `<img loading="lazy" src="${s.cover}" alt="">
     <div class="sinfo"><div class="t">${esc(s.title)}${s.explicit?' <span class="ebadge">E</span>':''}</div><div class="a" data-artlink="1">${esc(s.artist||"")}</div></div>
-    <div class="sright">${s.genre?`<span class="chip">${esc(s.genre)}</span>`:""}${cooking?'<span class="chip cook">cooking</span>':`<span class="sdur">${fmt(s.duration)}</span>`}</div>`;
+    <div class="sright">${s.genre?`<span class="chip">${esc(s.genre)}</span>`:""}${cooking?'<span class="chip cook">cooking</span>':`<span class="sdur">${fmt(s.duration)}</span>`}${!cooking?(s.mode==="cover"?'<span class="mkb ib">I</span>':'<span class="mkb kb">K</span>'):''}</div>`;
   const al=c.querySelector("[data-artlink]");
   if(al){ al.style.cursor="pointer"; al.onclick=(ev)=>{ ev.stopPropagation(); openArtist(s.artist||""); }; }
   if(cooking){
