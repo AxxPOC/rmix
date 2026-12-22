@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261222g: settings menu in header (default play mode picker, regular is the normal default) + crossfade lock -->
+<!-- rmix build 20261222h: mode pills removed from the song player; play mode chosen in settings (default play mode) and applied when a song opens -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <style>
 :root{--bg:#0a0a18;--panel:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--txt:#fff;--dim:#a9a3cf;--acc:#8b7bff;--acc2:#b7aeff}
@@ -119,7 +119,7 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 <div class="wrap">
   <header><div class="logo">RMIX</div><div class="tag">paste a YouTube link &middot; sing along with synced lyrics</div><button id="gearbtn" title="Settings">&#9881;&#65039;</button></header>
   <div id="setpanel">
-    <div class="setlbl">Default play mode</div>
+    <div class="setlbl">Default play mode &middot; songs open in this mode</div>
     <div class="setrow">
       <button class="sopt" data-m="regular">Regular</button>
       <button class="sopt" data-m="karaoke">Karaoke</button>
@@ -704,8 +704,7 @@ function stemSyncAll(){
 }
 function buildModeUI(){
   const box=$("modes");
-  if(!HASSTEMS){ box.style.display="none"; return; }
-  box.style.display="flex"; box.innerHTML="";
+  box.style.display="none"; box.innerHTML="";
   [["regular","Regular"],["karaoke","Karaoke"],["cover","Instrumental cover"]].forEach(p=>{
     const b=document.createElement("button"); b.className="mpill"+(p[0]===curMode?" onx":""); b.textContent=p[1]; b.dataset.m=p[0];
     b.onclick=()=>setMode(p[0]); box.appendChild(b);
