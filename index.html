@@ -624,14 +624,23 @@ function rowFor(s, extra){
 function showInfo(s){
   $("is-t").textContent=s.title||""; $("is-a").textContent=s.artist||"";
   $("is-c").textContent = s.credits || (s.album ? "From the album "+s.album : "No credit info on file yet.");
+  $("is-l").textContent = "Loading lyrics...";
   let ly = s.plain || "";
-  if(!ly && Array.isArray(s.lrc)) ly = s.lrc.map(x=>Array.isArray(x)?x[1]:(x.text||"")).filter(Boolean).join("\n");
-  $("is-l").textContent = ly || "Lyrics haven't synced for this one yet.";
-  $("infosheet").classList.add("on");
+  const finish = (txt)=>{ $("is-l").textContent = txt || "Lyrics haven't synced for this one yet."; };
+  if(!ly && Array.isArray(s.lrc)) finish(s.lrc.map(x=>x&&(x.txt||x.text||x[1])).filter(Boolean).join("\n"));
+  else if(!ly && typeof s.lrc==="string" && s.lrc){
+    if(/^assets\//.test(s.lrc) || /^https?:/.test(s.lrc)){
+      fetch(s.lrc).then(r=>r.ok?r.text():"").then(t=>{
+        finish(t.split("\n").map(l=>l.replace(/^\[[^\]]*\]/,"").trim()).filter(Boolean).join("\n"));
+      }).catch(()=>finish(""));
+    } else {
+      finish(s.lrc.split("\n").map(l=>l.replace(/^\[[^\]]*\]/,"").trim()).filter(Boolean).join("\n"));
+    }
+  } else finish(ly);
 }
+
 $("is-x").onclick=()=>$("infosheet").classList.remove("on");
 $("infosheet").onclick=(ev)=>{ if(ev.target.id==="infosheet") $("infosheet").classList.remove("on"); };
-
 async function loadLibrary(){
   let songs=[];
   try{ const lib = await (await fetch("library.json",{cache:"no-store"})).json(); songs = lib.songs.slice(); }catch(e){}
