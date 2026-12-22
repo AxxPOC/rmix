@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261222r: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback -->
+<!-- rmix build 20261222s: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <style>
 :root{--bg:#000;--panel:rgba(255,255,255,.04);--line:rgba(126,229,3,.16);--txt:#fff;--dim:#9aa695;--acc:#7ee503;--acc2:#b6ff5e}
@@ -578,7 +578,7 @@ async function analyzeBacking(aurl){
 let DQ="", DGEN="";
 function renderGrid(){
   const g=$("grid"); if(!g) return;
-  let songs=window.LIB||[];
+  let songs=(window.LIB||[]).filter(s=>s.status!=="cooking" && (s.duration||0)>0);
   if(DGEN){ songs=songs.filter(s=>(s.genre||"").toLowerCase()===DGEN); }
   if(DQ){ const q=DQ.toLowerCase(); songs=songs.filter(s=>(((s.title||"")+" "+(s.artist||"")+" "+(s.album||"")).toLowerCase().indexOf(q)>=0)); }
   g.innerHTML="";
@@ -680,7 +680,7 @@ function openArtist(name){
   if(!name) return;
   const q=name.toLowerCase().trim();
   $("artistname").textContent=name;
-  const all=(window.LIB||[]).filter(s=>((s.artist||"").toLowerCase().indexOf(q)>=0) || ((s.title||"").toLowerCase().indexOf("feat. "+q)>=0));
+  const all=(window.LIB||[]).filter(s=>s.status!=="cooking" && (s.duration||0)>0 && (((s.artist||"").toLowerCase().indexOf(q)>=0) || ((s.title||"").toLowerCase().indexOf("feat. "+q)>=0)));
   const g=$("artistgrid"); g.innerHTML="";
   $("artempty").style.display=all.length?"none":"block";
   all.forEach(s=>g.appendChild(rowFor(s)));
@@ -991,10 +991,6 @@ async function playIndex(i){
   STEMELS=null; STEMG=null;
   curMode = s.mode || "none";
   let lrcsrc = s.lrcurl || s.lrc;
-  if(!lrcsrc && (s.hasLrc||s.hasPlain)){
-    try{ const f=await (await fetch(API+"/songs?slug="+encodeURIComponent(s.slug))).json(); if(f&&f.slug){ s.lrc=f.lrc; s.plain=f.plain; s.lrcurl=f.lrcurl; lrcsrc=f.lrcurl||f.lrc; } }catch(e){}
-  }
-  if(lrcsrc){ try{ LRC = parseLRC(await (await fetch(lrcsrc)).text()); }catch(e){} }
   if(s.kv || s.mode){
     // official album/song cover when listening to the audio: swap the youtube thumb
     // for the real cover and save it so every play after this shows it too
@@ -1012,13 +1008,22 @@ async function playIndex(i){
   if(s.stems){ HASSTEMS = true;
     let dm=null; try{ dm=localStorage.getItem("rmixDefMode"); }catch(e){}
     curMode = dm || "regular"; }
-  const wordsrc = s.words;
-  if(wordsrc){ try{ WORDS = await (await fetch(wordsrc)).json(); WORDS.forEach(e=>WORDSmap[e.i]=e); }catch(e){ WORDS=null; WORDSmap={}; } }
-  buildLyr();
-  if(HASSTEMS){ ensureStems(); setMode(curMode); }
   applyMode();
+  // start audio right away; lyrics, word timing and stems load in parallel so the song starts fast
   audio.play().then(()=>{ $("pp").innerHTML="&#10074;&#10074;"; }).catch(()=>{});
   location.hash = "#play-"+s.slug;
+  buildLyr();
+  const setLrc=(txt)=>{ LRC=parseLRC(txt); buildLyr(); };
+  if(!lrcsrc && (s.hasLrc||s.hasPlain)){
+    fetch(API+"/songs?slug="+encodeURIComponent(s.slug)).then(r=>r.json()).then(f=>{
+      if(f&&f.slug){ s.lrc=f.lrc; s.plain=f.plain; s.lrcurl=f.lrcurl; const src2=f.lrcurl||f.lrc;
+        if(src2) return fetch(src2).then(r=>r.text()).then(setLrc); } }).catch(()=>{});
+  } else if(lrcsrc){
+    fetch(lrcsrc).then(r=>r.text()).then(setLrc).catch(()=>{});
+  }
+  if(HASSTEMS){ ensureStems(); setMode(curMode); }
+  const wordsrc = s.words;
+  if(wordsrc){ fetch(wordsrc).then(r=>r.json()).then(w=>{ WORDS=w; WORDSmap={}; w.forEach(e=>WORDSmap[e.i]=e); buildLyr(); }).catch(()=>{}); }
 }
 function applyMode(){
   if(HASSTEMS || !actx) return;
