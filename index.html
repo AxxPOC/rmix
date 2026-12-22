@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261222k: Discover tab + bottom tab bar (Discover / My library / Add music / Settings), My library uses the express.axxpoc.com accounts, Add music admin-only, video mode removed, black + radiant axxpoc green theme -->
+<!-- rmix build 20261222l: My account tab (login, account info, subscriptions coming soon, Add music admin-only), My library filters (Songs / Playlists / Albums) with playlist create/add/remove, YouTube best-audio import -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <style>
 :root{--bg:#000;--panel:rgba(255,255,255,.04);--line:rgba(126,229,3,.16);--txt:#fff;--dim:#9aa695;--acc:#7ee503;--acc2:#b6ff5e}
@@ -108,6 +108,9 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 .setrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .sopt{padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-weight:700;font-size:13px;cursor:pointer}
 .sopt.onx{background:linear-gradient(90deg,#a5ff2e,#5ecf00);border-color:transparent;color:#0a1a00}
+.tog.onx{border-color:var(--acc);color:var(--acc)}
+#plpick .tog{flex:none}
+#plname{flex:1;min-width:140px}
 /* tabs + views */
 .wrap{padding-bottom:104px}
 .view{display:none}
@@ -138,6 +141,42 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
   <div id="view-lib" class="view">
     <div class="panel">
       <h2>My library</h2>
+      <div class="setrow" id="libchips">
+        <button class="sopt onx" data-v="songs">Songs</button>
+        <button class="sopt" data-v="playlists">Playlists</button>
+        <button class="sopt" data-v="albums">Albums</button>
+      </div>
+      <div class="lrow" id="plpick" style="display:none;flex-wrap:wrap;margin-top:10px"></div>
+      <div class="empty" id="libsout" style="display:none">Sign in to build your library. <button class="tog" id="golock2" style="margin-left:8px">My account</button></div>
+      <div id="libmain" style="display:none">
+        <div id="libsongs">
+          <div class="grid" id="mygrid"></div>
+          <div class="empty" id="myempty" style="display:none">Nothing saved yet. Tap Save on any song in Discover.</div>
+        </div>
+        <div id="libpls" style="display:none">
+          <div class="lrow" id="plnewrow">
+            <input id="plname" type="text" placeholder="New playlist name" maxlength="60">
+            <button id="plmk">Create</button>
+          </div>
+          <div class="grid" id="plgrid"></div>
+          <div class="empty" id="plempty" style="display:none">No playlists yet. Name one above and tap Create.</div>
+          <div id="pldetail" style="display:none">
+            <div class="np" style="margin:12px 0 10px"><button class="tog" id="plback">&larr; Playlists</button><div style="min-width:0;flex:1"><div class="nt" id="pltitle"></div></div><button class="tog" id="pldel">Delete</button></div>
+            <div class="grid" id="plgrid2"></div>
+            <div class="empty" id="plempty2" style="display:none">Empty playlist. Add songs from the Songs tab with + List.</div>
+          </div>
+        </div>
+        <div id="libalbs" style="display:none">
+          <div class="grid" id="albgrid"></div>
+          <div class="empty" id="albempty" style="display:none">Albums show up once your saved songs carry album info.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-acct" class="view">
+    <div class="panel">
+      <h2>My account</h2>
       <div id="libauth">
         <div class="note">Sign in with your Axx Express account &middot; same login as express.axxpoc.com</div>
         <div class="lrow" id="lrows">
@@ -149,44 +188,37 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
         <div class="lrow" id="nrow" style="display:none"><input id="liname" type="text" placeholder="Name (optional)"></div>
         <div class="msg" id="lmsg"></div>
       </div>
-      <div id="libmain" style="display:none">
-        <div class="np" style="margin-bottom:10px"><div style="min-width:0;flex:1"><div class="nt" id="lwho"></div><div class="na" id="lwho2"></div></div><button class="tog" id="lout">Sign out</button></div>
-        <div class="grid" id="mygrid"></div>
-        <div class="empty" id="myempty" style="display:none">Nothing saved yet. Tap Save on any song in Discover.</div>
-      </div>
-    </div>
-  </div>
-
-  <div id="view-make" class="view">
-    <div class="panel">
-      <h2>Add music to RMIX</h2>
-      <div id="gatelock" style="display:block">
-        <div class="note">Adding music is limited to the RMIX admin.</div>
-        <div style="margin-top:10px"><button id="golock">Sign in to continue</button></div>
-      </div>
-      <div id="makebody" style="display:none">
-        <div class="reqrow" id="step1">
-          <input id="url" type="url" placeholder="Paste a YouTube link">
-          <button id="go">Make audio file</button>
-        </div>
-        <div id="step2" style="display:none">
-          <div class="prev">
-            <img id="thumb" alt="">
-            <div><div class="t" id="ptitle"></div><div class="a" id="pauthor"></div></div>
+      <div id="acctmain" style="display:none">
+        <div class="np" style="margin-bottom:6px"><div style="min-width:0;flex:1"><div class="nt" id="lwho"></div><div class="na" id="lwho2"></div></div><button class="tog" id="lout">Sign out</button></div>
+        <div class="setlbl" style="margin-top:10px">Subscriptions</div>
+        <div class="note" style="margin-top:4px">Subscriptions are coming soon. Everything works today without one.</div>
+        <div id="addmusicbox" style="display:none">
+          <h2 style="margin-top:18px">Add music to RMIX</h2>
+          <div id="makebody" style="display:none">
+            <div class="reqrow" id="step1">
+              <input id="url" type="url" placeholder="Paste a YouTube link">
+              <button id="go">Make audio file</button>
+            </div>
+            <div id="step2" style="display:none">
+              <div class="prev">
+                <img id="thumb" alt="">
+                <div><div class="t" id="ptitle"></div><div class="a" id="pauthor"></div></div>
+              </div>
+              <div class="modes">
+                <div class="mode on" id="m-vocals">Vocals off<small>the real track with the vocals stripped out</small></div>
+                <div class="mode" id="m-cover">Instrumental cover<small>same song, backing rebuilt with its own instruments</small></div>
+              </div>
+              <div style="margin-top:14px"><button id="mkvideo">Add lyrics</button></div>
+            </div>
+            <div id="step3" style="display:none">
+              <div class="note" id="lyrnote"></div>
+              <textarea id="lyrtext" class="lyrbox" spellcheck="false" placeholder="Lyrics appear here when they're found. Edit them if you want, one line per line. Add [mm:ss] at the start of a line to pin its time, otherwise they sync automatically."></textarea>
+              <div style="margin-top:12px"><button id="syncsave">Sync &amp; save</button> <button id="back2" style="background:rgba(255,255,255,.07)">Back</button></div>
+            </div>
+            <div class="note" id="note">Audio comes straight from the link. Karaoke strips the vocals off the real track for singing along; the instrumental cover is the same song with vocals off and no lyrics on screen.</div>
+            <div class="msg" id="msg"></div>
           </div>
-          <div class="modes">
-            <div class="mode on" id="m-vocals">Vocals off<small>the real track with the vocals stripped out</small></div>
-            <div class="mode" id="m-cover">Instrumental cover<small>same song, backing rebuilt with its own instruments</small></div>
-          </div>
-          <div style="margin-top:14px"><button id="mkvideo">Add lyrics</button></div>
         </div>
-        <div id="step3" style="display:none">
-          <div class="note" id="lyrnote"></div>
-          <textarea id="lyrtext" class="lyrbox" spellcheck="false" placeholder="Lyrics appear here when they're found. Edit them if you want, one line per line. Add [mm:ss] at the start of a line to pin its time, otherwise they sync automatically."></textarea>
-          <div style="margin-top:12px"><button id="syncsave">Sync &amp; save</button> <button id="back2" style="background:rgba(255,255,255,.07)">Back</button></div>
-        </div>
-        <div class="note" id="note">Audio comes straight from the link. Karaoke strips the vocals off the real track for singing along; the instrumental cover is the same song with vocals off and no lyrics on screen.</div>
-        <div class="msg" id="msg"></div>
       </div>
     </div>
   </div>
@@ -211,7 +243,7 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
 <div id="tabbar">
   <button data-t="discover" class="onx"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Discover</span></button>
   <button data-t="lib"><svg viewBox="0 0 24 24"><path d="M12 21C7 16.6 3 13.3 3 9.3 3 6.4 5.2 4 8.1 4c1.9 0 3.4 1 3.9 2.3C12.5 5 14 4 15.9 4 18.8 4 21 6.4 21 9.3c0 4-4 7.3-9 11.7z"/></svg><span>My library</span></button>
-  <button data-t="make"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Add music</span></button>
+  <button data-t="acct"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>My account</span></button>
   <button data-t="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h.1a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
 </div>
 
@@ -259,7 +291,7 @@ const $ = id => document.getElementById(id);
 
 /* ---------- tabs ---------- */
 function showTab(t){
-  ["discover","lib","make","set"].forEach(v=>{ const el=$("view-"+v); if(el) el.classList.toggle("on", v===t); });
+  ["discover","lib","acct","set"].forEach(v=>{ const el=$("view-"+v); if(el) el.classList.toggle("on", v===t); });
   document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("onx", b.dataset.t===t));
   window.scrollTo(0,0);
 }
@@ -279,12 +311,16 @@ async function authFetch(path, body){
 function lmsg(t,e){ const m=$("lmsg"); if(!m) return; m.style.display=t?"block":"none"; m.className="msg"+(e?" err":""); m.textContent=t; }
 function renderAuth(){
   $("libauth").style.display = ME ? "none" : "block";
-  $("libmain").style.display = ME ? "block" : "none";
+  $("acctmain").style.display = ME ? "block" : "none";
   if(ME){ $("lwho").textContent = ME.name || ME.un || ME.email; $("lwho2").textContent = ME.email + (ME.admin ? " \u00b7 admin" : ""); }
   const isAdm = !!(ME && ME.admin);
-  $("gatelock").style.display = isAdm ? "none" : "block";
+  $("addmusicbox").style.display = isAdm ? "block" : "none";
   $("makebody").style.display = isAdm ? "block" : "none";
+  $("libmain").style.display = ME ? "block" : "none";
+  $("libsout").style.display = (!ME) ? "block" : "none";
   loadMyLib();
+  renderLib();
+  refreshPlaylists().then(function(){ if(LIBV==="playlists" && !PLVIEW) renderPls(); });
 }
 async function refreshAuth(){
   if(RMTOK){ const j=await authFetch("/api/auth/me"); if(j&&j.ok){ ME=j; } else { ME=null; RMTOK=null; try{ localStorage.removeItem("rmix_tok"); }catch(e){} } }
@@ -314,7 +350,7 @@ $("libtn").onclick=async()=>{
 $("lout").onclick=async()=>{ try{ await authFetch("/api/auth/signout"); }catch(e){}
   RMTOK=null; ME=null; SAVED=[]; try{ localStorage.removeItem("rmix_tok"); }catch(e){}
   renderAuth(); };
-$("golock").onclick=()=>showTab("lib");
+$("golock2").onclick=()=>showTab("acct");
 
 /* ---------- generator ---------- */
 let job = null;
@@ -479,7 +515,7 @@ function renderGrid(){
   if(!songs.length) $("empty").textContent = "Nothing here yet. Songs you add will show up in Discover.";
   songs.forEach(s=>g.appendChild(cardFor(s)));
 }
-function cardFor(s){
+function cardFor(s, extra){
   const c=document.createElement("div"); c.className="card";
   c.innerHTML = `<img loading="lazy" src="${s.cover}" alt="${s.title}">
     <div class="meta"><div class="t">${s.title}</div><div class="a">${s.artist||""}</div>
@@ -492,12 +528,22 @@ function cardFor(s){
   const hb=document.createElement("button"); hb.className="hbtn"+(SAVED.indexOf(s.slug)>=0?" onx":"");
   hb.textContent = SAVED.indexOf(s.slug)>=0 ? "\u2665 Saved" : "\u2661 Save";
   hb.onclick=async(ev)=>{ ev.stopPropagation();
-    if(!ME){ showTab("lib"); lmsg("Sign in to save songs to your library."); return; }
+    if(!ME){ showTab("acct"); lmsg("Sign in to save songs to your library."); return; }
     const has=SAVED.indexOf(s.slug)>=0;
     const j=await authFetch("/api/lib",{op:has?"remove":"add",slug:s.slug});
     if(j&&j.ok){ SAVED=j.slugs; renderGrid(); loadMyLib(); }
   };
   c.querySelector(".row").appendChild(hb);
+  if(extra && extra.lib){
+    const lb=document.createElement("button"); lb.className="qbtn"; lb.textContent="+ List";
+    lb.onclick=(ev)=>{ ev.stopPropagation(); pickList(s.slug); };
+    c.querySelector(".row").appendChild(lb);
+  }
+  if(extra && extra.pl){
+    const rb=document.createElement("button"); rb.className="qbtn"; rb.textContent="Remove";
+    rb.onclick=async(ev)=>{ ev.stopPropagation(); const j=await authFetch("/api/playlists",{op:"remove",id:extra.pl,slug:s.slug}); if(j&&j.ok){ MYPL=j.playlists||[]; renderPlDetail(); } };
+    c.querySelector(".row").appendChild(rb);
+  }
   return c;
 }
 async function loadLibrary(){
@@ -519,9 +565,111 @@ async function loadMyLib(){
   box.innerHTML="";
   const songs=(window.LIB||[]).filter(s=>SAVED.indexOf(s.slug)>=0);
   $("myempty").style.display = songs.length ? "none" : "block";
-  songs.forEach(s=>box.appendChild(cardFor(s)));
+  songs.forEach(s=>box.appendChild(cardFor(s,{lib:1})));
 }
 function fmt(s){ s=Math.round(s||0); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+
+/* ---------- library filters + playlists + albums ---------- */
+let LIBV="songs", MYPL=[], PLVIEW=null, PICKSLUG=null;
+function setChip(v){ document.querySelectorAll("#libchips .sopt").forEach(b=>b.classList.toggle("onx", b.dataset.v===v)); }
+function renderLib(){
+  if(!$("libmain")) return;
+  $("libchips").style.display = ME ? "flex" : "none";
+  $("libmain").style.display = ME ? "block" : "none";
+  $("libsout").style.display = (!ME) ? "block" : "none";
+  if(!ME) return;
+  $("libsongs").style.display = LIBV==="songs" ? "block" : "none";
+  $("libpls").style.display = LIBV==="playlists" ? "block" : "none";
+  $("libalbs").style.display = LIBV==="albums" ? "block" : "none";
+  if(LIBV==="playlists"){ PLVIEW ? renderPlDetail() : renderPls(); }
+  if(LIBV==="albums") renderAlbs();
+  if(LIBV==="songs") loadMyLib();
+}
+async function refreshPlaylists(){
+  if(!ME){ MYPL=[]; return; }
+  try{ const j=await authFetch("/api/playlists"); if(j&&j.ok) MYPL=j.playlists||[]; }catch(e){}
+}
+$("plmk").onclick=async()=>{
+  const n=$("plname").value.trim(); if(!n) return;
+  const j=await authFetch("/api/playlists",{op:"create",name:n});
+  if(j&&j.ok){ MYPL=j.playlists||[]; $("plname").value=""; renderPls(); }
+  else lmsg((j&&j.error)||"Couldn't create the playlist.", true);
+};
+function renderPls(){
+  if(!$("plgrid")) return;
+  $("pldetail").style.display="none";
+  $("plgrid").style.display="grid";
+  const g=$("plgrid"); g.innerHTML="";
+  $("plempty").style.display=MYPL.length?"none":"block";
+  MYPL.forEach(p=>{
+    const c=document.createElement("div"); c.className="card";
+    c.innerHTML='<div class="thumb" style="display:flex;align-items:center;justify-content:center;font-size:38px;color:var(--acc)">&#9835;</div><div class="t">'+esc(p.name)+'</div><div class="a">'+p.slugs.length+' song'+(p.slugs.length===1?"":"s")+'</div>';
+    const db=document.createElement("button"); db.className="qbtn"; db.textContent="Delete";
+    db.onclick=(ev)=>{ ev.stopPropagation(); if(db.dataset.c){ delPl(p.id); } else { db.dataset.c="1"; db.textContent="Sure?"; setTimeout(function(){ db.dataset.c=""; db.textContent="Delete"; },2500); } };
+    c.querySelector(".a").appendChild(document.createElement("br"));
+    c.querySelector(".a").appendChild(db);
+    c.onclick=()=>{ PLVIEW=p.id; renderPlDetail(); };
+    g.appendChild(c);
+  });
+}
+async function delPl(id){
+  const j=await authFetch("/api/playlists",{op:"delete",id});
+  if(j&&j.ok){ MYPL=j.playlists||[]; PLVIEW=null; renderPls(); }
+}
+$("plback").onclick=()=>{ PLVIEW=null; renderPls(); };
+$("pldel").onclick=()=>{ if(PLVIEW) delPl(PLVIEW); };
+function renderPlDetail(){
+  const p=MYPL.find(x=>x.id===PLVIEW);
+  if(!p){ PLVIEW=null; renderPls(); return; }
+  $("plgrid").style.display="none";
+  $("pldetail").style.display="block";
+  $("plempty").style.display="none";
+  $("pltitle").textContent=p.name;
+  const g=$("plgrid2"); g.innerHTML="";
+  const songs=(window.LIB||[]).filter(s=>p.slugs.indexOf(s.slug)>=0);
+  $("plempty2").style.display=songs.length?"none":"block";
+  songs.forEach(s=>g.appendChild(cardFor(s,{pl:p.id})));
+}
+function pickList(slug){
+  PICKSLUG=slug;
+  const bar=$("plpick"); bar.style.display="flex"; bar.innerHTML="";
+  const done=document.createElement("button"); done.className="tog"; done.textContent="Done";
+  done.onclick=()=>{ bar.style.display="none"; PICKSLUG=null; loadMyLib(); };
+  bar.appendChild(done);
+  const nl=document.createElement("button"); nl.className="tog"; nl.textContent="+ New playlist";
+  nl.onclick=()=>{
+    bar.innerHTML="";
+    const bk=document.createElement("button"); bk.className="tog"; bk.textContent="\u2190";
+    bk.onclick=()=>pickList(PICKSLUG);
+    const inp=document.createElement("input"); inp.type="text"; inp.placeholder="Playlist name"; inp.style.flex="1"; inp.style.minWidth="110px"; inp.maxLength=60;
+    const mk=document.createElement("button"); mk.className="tog"; mk.textContent="Create";
+    mk.onclick=async()=>{ const n=inp.value.trim(); if(!n) return; const j=await authFetch("/api/playlists",{op:"create",name:n}); if(j&&j.ok){ MYPL=j.playlists||[]; pickList(PICKSLUG); } };
+    bar.appendChild(bk); bar.appendChild(inp); bar.appendChild(mk);
+    inp.focus();
+  };
+  bar.appendChild(nl);
+  MYPL.forEach(p=>{
+    const has=p.slugs.indexOf(slug)>=0;
+    const b=document.createElement("button"); b.className="tog"+(has?" onx":""); b.textContent=(has?"\u2713 ":"")+p.name;
+    b.onclick=async()=>{ const j=await authFetch("/api/playlists",{op:has?"remove":"add",id:p.id,slug:slug}); if(j&&j.ok){ MYPL=j.playlists||[]; pickList(slug); } };
+    bar.appendChild(b);
+  });
+}
+function renderAlbs(){
+  const g=$("albgrid"); if(!g) return; g.innerHTML="";
+  const songs=(window.LIB||[]).filter(s=>SAVED.indexOf(s.slug)>=0 && s.album);
+  $("albempty").style.display=songs.length?"none":"block";
+  const groups={};
+  songs.forEach(s=>{ (groups[s.album]=groups[s.album]||[]).push(s); });
+  Object.keys(groups).forEach(name=>{
+    const c=document.createElement("div"); c.className="card";
+    const first=groups[name][0];
+    c.innerHTML='<div class="thumb"><img src="'+esc(first.cover)+'" alt=""></div><div class="t">'+esc(name)+'</div><div class="a">'+groups[name].length+' song'+(groups[name].length===1?"":"s")+'</div>';
+    c.onclick=()=>{ LIBV="songs"; setChip("songs"); renderLib(); };
+    g.appendChild(c);
+  });
+}
+document.querySelectorAll("#libchips .sopt").forEach(b=>b.onclick=()=>{ LIBV=b.dataset.v; PLVIEW=null; setChip(LIBV); renderLib(); });
 
 /* ---------- player ---------- */
 let cur=-1, LRC=[], actx=null, bass=null, bsub=null, panner=null, lfoGain=null, wet=null, dry=null, conv=null, audio=null, stripOut=null, mixG=null, mainG=null, curMode=null, SYN=null, schedTimer=null, schedPos=0;
