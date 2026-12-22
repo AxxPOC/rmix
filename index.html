@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261222b: smooth stem drift, cover presence + mastering -->
+<!-- rmix build 20261222c: seek-based stem resync (no playbackRate), cover presence + mastering -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <style>
 :root{--bg:#0a0a18;--panel:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--txt:#fff;--dim:#a9a3cf;--acc:#8b7bff;--acc2:#b7aeff}
@@ -420,12 +420,7 @@ function paint(){
   $("fill").style.width = (t/d*100)+"%";
   $("tm").textContent = fmt(t)+" / "+fmt(d);
   if(STEMELS){
-    for(const k in STEMELS){ const e=STEMELS[k].el; if(!e.paused){
-      const df=e.currentTime-t;
-      if(Math.abs(df)>0.6){ try{ e.currentTime=t; e.playbackRate=1; }catch(x){} }
-      else if(Math.abs(df)>0.035){ const r=1-Math.max(-0.06,Math.min(0.06,df*0.45)); if(Math.abs((e.playbackRate||1)-r)>0.002){ try{ e.playbackRate=r; }catch(x){} } }
-      else if(e.playbackRate!==1){ try{ e.playbackRate=1; }catch(x){} }
-    } }
+    for(const k in STEMELS){ const e=STEMELS[k].el; if(!e.paused && !e.seeking && Math.abs(e.currentTime-t)>0.45){ try{ e.currentTime=t; }catch(x){} } }
   }
   let idx=-1; for(let i=0;i<LRC.length;i++){ if(LRC[i].t<=t) idx=i; else break; }
   const Wd=WORDSmap && WORDSmap[idx];
