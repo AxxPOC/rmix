@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261222w: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback -->
+<!-- rmix build 20261222w: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -313,6 +313,10 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
           <button class="tog" id="txbass" onclick="tXbass()">Extreme bass</button>
           <button class="tog" id="t8d" onclick="t8d()">8D audio</button>
           <button class="tog" id="trev" onclick="tRev()">Reverb</button>
+        </div>
+        <div class="setlbl" style="margin-top:16px">App &middot; keep RMIX current</div>
+        <div class="setrow">
+          <button class="sopt" id="refreshapp" onclick="refreshApp(false)">Refresh app</button>
         </div>
       </div>
     </div>
@@ -1475,6 +1479,21 @@ document.addEventListener("play", ()=>{ if(curMode==="cover" && !HASSTEMS) start
 document.addEventListener("pause", ()=>{ stopSynth(); }, true);
 
 
+
+/* ---------- auto-update on open + Refresh app ---------- */
+function _buildHash(s){ let h=5381; for(let i=0;i<s.length;i++){ h=((h<<5)+h+s.charCodeAt(i))|0; } return (h>>>0).toString(36)+"-"+s.length; }
+async function refreshApp(checkOnly){
+  let fresh=null;
+  try{ const r=await fetch("index.html?v="+Date.now(),{cache:"no-store"}); if(r.ok) fresh=await r.text(); }catch(e){}
+  if(fresh){
+    const h=_buildHash(fresh);
+    let old=null; try{ old=localStorage.getItem("rmixBuildHash"); }catch(e){}
+    try{ localStorage.setItem("rmixBuildHash",h); }catch(e){}
+    if(!checkOnly){ location.reload(); return; }
+    if(old && old!==h){ location.reload(); return; }
+  } else if(!checkOnly){ location.reload(); return; }
+}
+refreshApp(true);
 
 loadLibrary();
 setRepeatUI();
