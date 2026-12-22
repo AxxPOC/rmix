@@ -637,6 +637,7 @@ function showInfo(s){
       finish(s.lrc.split("\n").map(l=>l.replace(/^\[[^\]]*\]/,"").trim()).filter(Boolean).join("\n"));
     }
   } else finish(ly);
+  $("infosheet").classList.add("on");
 }
 
 $("is-x").onclick=()=>$("infosheet").classList.remove("on");
