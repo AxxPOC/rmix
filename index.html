@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
-<!-- rmix build 20261223e: regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261223f: regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ is $7.99/mo for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -1305,8 +1305,12 @@ async function playIndex(i,forced){
   const s=window.LIB[i];
   if(!s){ if(RADIO) playAdSlot(qpos); return; }
   if(RADIO){ if(!(await canStream("radio"))) return; }
-  else if(s._dl && !navigator.onLine){ if(!isPlus()){ showTab("acct"); lmsg("Offline listening is part of RMIX+.", true); return; } }
-  else if(!(await canStream())) return;
+  else {
+    let dl=null; try{ dl=await dlGet(s.slug); }catch(e){}
+    if(!navigator.onLine && dl){ if(!isPlus()){ showTab("acct"); lmsg("Offline listening is part of RMIX+.", true); return; } }
+    else if(!navigator.onLine){ toast("You're offline. Only downloaded songs play without internet."); return; }
+    else if(!(await canStream())) return;
+  }
   cur=i;
   $("art").src = s.cover;
   $("nowt").textContent = s.title; $("nowa").textContent = s.artist||"";
