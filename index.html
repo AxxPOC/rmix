@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
-<!-- rmix build 20261223k: settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261223l: settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ is $7.99/mo for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -1253,7 +1253,7 @@ function playAdSlot(k){
   audio.src=API+"/api/ad/"+item.ad;
   $("nowt").textContent="Ad \u00b7 "+item.adname; $("nowa").textContent="Sponsor";
   const mn=$("mini"); if(mn){ mn.classList.add("on"); $("minit").textContent="Ad \u00b7 "+item.adname; $("minia").textContent="Sponsor"; }
-  try{ if("mediaSession" in navigator){ navigator.mediaSession.metadata=new MediaMetadata({title:"Ad \u00b7 "+item.adname,artist:"Sponsor \u00b7 RMIX",album:"",artwork:[]}); } }catch(e){}
+  try{ if("mediaSession" in navigator){ navigator.mediaSession.metadata=new MediaMetadata({title:"Ad \u00b7 "+item.adname,artist:"Sponsor \u00b7 RMIX Radio",album:"",artwork:[]}); } }catch(e){}
   const want=(Date.now()/1000-RADIO.anchor)%RADIO.total-item.at;
   radioTune(want);
   audio.play().then(()=>setPP("&#10074;&#10074;")).catch(()=>{});
@@ -1357,7 +1357,7 @@ async function playIndex(i,forced){
   routeAudio(); applyMode();
   // start audio right away; lyrics, word timing and stems load in parallel so the song starts fast
   if(actx && actx.state==="suspended"){ try{ actx.resume(); }catch(e){} }
-try{ if("mediaSession" in navigator){ const mm=new MediaMetadata({title:s.title||"",artist:(s.artist?s.artist+" \u00b7 RMIX":"RMIX"),album:s.album||"",artwork:[{src:s.cover||"",sizes:"512x512",type:"image/jpeg"}]}); navigator.mediaSession.metadata=mm; brandedArtwork(s.cover||"").then(a=>{ if(a&&a.length){ try{ mm.artwork=a; navigator.mediaSession.metadata=mm; }catch(e){} } }).catch(()=>{}); } }catch(e){}
+try{ if("mediaSession" in navigator){ const mm=new MediaMetadata({title:s.title||"",artist:(s.artist?s.artist+" \u00b7 "+(RADIO?"RMIX Radio":"RMIX"):(RADIO?"RMIX Radio":"RMIX")),album:s.album||"",artwork:[{src:s.cover||"",sizes:"512x512",type:"image/jpeg"}]}); navigator.mediaSession.metadata=mm; brandedArtwork(s.cover||"").then(a=>{ if(a&&a.length){ try{ mm.artwork=a; navigator.mediaSession.metadata=mm; }catch(e){} } }).catch(()=>{}); } }catch(e){}
   const mn=$("mini"); if(mn){ mn.classList.add("on"); $("miniart").src=s.cover||""; $("minit").textContent=s.title||""; $("minia").textContent=s.artist||""; }
   audio.play().then(()=>{ setPP("&#10074;&#10074;"); }).catch(()=>{});
   location.hash = "#play-"+s.slug;
