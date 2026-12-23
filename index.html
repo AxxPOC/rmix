@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
-<!-- rmix build 20261223f: regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261223g: regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ is $7.99/mo for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -841,7 +841,7 @@ function cardFor(s, extra){
   const c=document.createElement("div"); c.className="card";
   c.innerHTML = `<img loading="lazy" src="${s.cover}" alt="${s.title}">
     <div class="meta"><div class="t">${s.title}${s.explicit?' <span class="ebadge">E</span>':''}</div><div class="a">${s.artist||""}</div>
-    <div class="row">${s.mode==="cover"?'<button class="mkb ib" title="Play instrumental cover">I</button>':'<button class="mkb kb" title="Play karaoke, vocals off">K</button>'}<span class="chip">${s.duration?fmt(s.duration):""}</span><span class="chip">${s.mode==="cover"?"instrumental cover":"karaoke"}</span><span class="chip">lyrics synced</span></div></div>`;
+    <div class="row">${s.stems?(s.mode==="cover"?'<button class="mkb ib" title="Play instrumental cover">I</button>':'<button class="mkb kb" title="Play karaoke, vocals off">K</button>'):''}<span class="chip">${s.duration?fmt(s.duration):""}</span>${s.stems?`<span class="chip">${s.mode==="cover"?"instrumental cover":"karaoke"}</span>`:""}${(s.hasLrc||s.hasPlain)?'<span class="chip">lyrics synced</span>':""}</div></div>`;
   const i=(window.LIB||[]).indexOf(s);
   c.onclick = ()=> playInline(i);
   c.querySelector(".row").appendChild(dotsBtn(s));
@@ -864,7 +864,7 @@ function rowFor(s, extra){
   c.title = cooking ? "Still cooking \u2014 it lands here when it's ready" : "Play "+(s.title||"");
   c.innerHTML = `<img loading="lazy" src="${s.cover}" alt="">
     <div class="sinfo"><div class="t">${esc(s.title)}${s.explicit?' <span class="ebadge">E</span>':''}</div><div class="a" data-artlink="1">${esc(s.artist||"")}</div></div>
-    <div class="sright">${s.genre?`<span class="chip">${esc(s.genre)}</span>`:""}${cooking?'<span class="chip cook">cooking</span>':`<span class="sdur">${s.duration?fmt(s.duration):""}</span>`}${!cooking?(s.mode==="cover"?'<button class="mkb ib" title="Play instrumental cover">I</button>':'<button class="mkb kb" title="Play karaoke, vocals off">K</button>'):''}</div>`;
+    <div class="sright">${s.genre?`<span class="chip">${esc(s.genre)}</span>`:""}${cooking?'<span class="chip cook">cooking</span>':`<span class="sdur">${s.duration?fmt(s.duration):""}</span>`}${!cooking&&s.stems?(s.mode==="cover"?'<button class="mkb ib" title="Play instrumental cover">I</button>':'<button class="mkb kb" title="Play karaoke, vocals off">K</button>'):''}</div>`;
   const al=c.querySelector("[data-artlink]");
   if(al){ al.style.cursor="pointer"; al.onclick=(ev)=>{ ev.stopPropagation(); openArtist(s.artist||""); }; }
   if(cooking){
@@ -903,6 +903,7 @@ function openSongMenu(s,ev){
   if(ev) ev.stopPropagation();
   MENUSONG=s; $("sm-t").textContent=s.title||""; $("sm-a").textContent=s.artist||"";
   $("sm-save").textContent = SAVED.indexOf(s.slug)>=0 ? "\u2665 Remove from library" : "\u2661 Save to library";
+  { const has=!!s.stems; ["sm-kar","sm-cov"].forEach(id=>{ const el=$(id); if(el) el.style.display=has?"":"none"; }); }
   { const sdb=$("sm-dl"); if(sdb){ sdb.textContent="Download song"; dlGet(s.slug).then(loc=>{ if(MENUSONG===s&&loc) sdb.textContent="Remove download"; }); } }
   $("songmenu").classList.add("on");
 }
