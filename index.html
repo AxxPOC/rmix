@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
-<!-- rmix build 20261223g: regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261223h: karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ is $7.99/mo for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -295,7 +295,7 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
               <textarea id="lyrtext" class="lyrbox" spellcheck="false" placeholder="Lyrics appear here when they're found. Edit them if you want, one line per line. Add [mm:ss] at the start of a line to pin its time, otherwise they sync automatically."></textarea>
               <div style="margin-top:12px"><button id="syncsave">Sync &amp; save</button> <button id="back2" style="background:rgba(255,255,255,.07)">Back</button></div>
             </div>
-            <div class="note" id="note">Audio comes straight from the link. Karaoke strips the vocals off the real track for singing along; the instrumental cover is the same song with vocals off and no lyrics on screen.</div>
+            <div class="note" id="note">Audio comes straight from the link.</div>
             <div class="msg" id="msg"></div>
           </div>
         </div>
@@ -400,6 +400,8 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
     </div></div>
 <script>
 const API = "https://rmix-api.jacobuslucasbrandt.workers.dev";
+/* karaoke + instrumental covers are hidden until every stem is rebuilt with the fixed decoder (Dec 23 2026) */
+const STEMS_LIVE=false;
 const $ = id => document.getElementById(id);
 
 /* ---------- tabs ---------- */
@@ -841,7 +843,7 @@ function cardFor(s, extra){
   const c=document.createElement("div"); c.className="card";
   c.innerHTML = `<img loading="lazy" src="${s.cover}" alt="${s.title}">
     <div class="meta"><div class="t">${s.title}${s.explicit?' <span class="ebadge">E</span>':''}</div><div class="a">${s.artist||""}</div>
-    <div class="row">${s.stems?(s.mode==="cover"?'<button class="mkb ib" title="Play instrumental cover">I</button>':'<button class="mkb kb" title="Play karaoke, vocals off">K</button>'):''}<span class="chip">${s.duration?fmt(s.duration):""}</span>${s.stems?`<span class="chip">${s.mode==="cover"?"instrumental cover":"karaoke"}</span>`:""}${(s.hasLrc||s.hasPlain)?'<span class="chip">lyrics synced</span>':""}</div></div>`;
+    <div class="row">${STEMS_LIVE&&s.stems?(s.mode==="cover"?'<button class="mkb ib" title="Play instrumental cover">I</button>':'<button class="mkb kb" title="Play karaoke, vocals off">K</button>'):''}<span class="chip">${s.duration?fmt(s.duration):""}</span>${STEMS_LIVE&&s.stems?`<span class="chip">${s.mode==="cover"?"instrumental cover":"karaoke"}</span>`:""}${(s.hasLrc||s.hasPlain)?'<span class="chip">lyrics synced</span>':""}</div></div>`;
   const i=(window.LIB||[]).indexOf(s);
   c.onclick = ()=> playInline(i);
   c.querySelector(".row").appendChild(dotsBtn(s));
@@ -864,7 +866,7 @@ function rowFor(s, extra){
   c.title = cooking ? "Still cooking \u2014 it lands here when it's ready" : "Play "+(s.title||"");
   c.innerHTML = `<img loading="lazy" src="${s.cover}" alt="">
     <div class="sinfo"><div class="t">${esc(s.title)}${s.explicit?' <span class="ebadge">E</span>':''}</div><div class="a" data-artlink="1">${esc(s.artist||"")}</div></div>
-    <div class="sright">${s.genre?`<span class="chip">${esc(s.genre)}</span>`:""}${cooking?'<span class="chip cook">cooking</span>':`<span class="sdur">${s.duration?fmt(s.duration):""}</span>`}${!cooking&&s.stems?(s.mode==="cover"?'<button class="mkb ib" title="Play instrumental cover">I</button>':'<button class="mkb kb" title="Play karaoke, vocals off">K</button>'):''}</div>`;
+    <div class="sright">${s.genre?`<span class="chip">${esc(s.genre)}</span>`:""}${cooking?'<span class="chip cook">cooking</span>':`<span class="sdur">${s.duration?fmt(s.duration):""}</span>`}${STEMS_LIVE&&!cooking&&s.stems?(s.mode==="cover"?'<button class="mkb ib" title="Play instrumental cover">I</button>':'<button class="mkb kb" title="Play karaoke, vocals off">K</button>'):''}</div>`;
   const al=c.querySelector("[data-artlink]");
   if(al){ al.style.cursor="pointer"; al.onclick=(ev)=>{ ev.stopPropagation(); openArtist(s.artist||""); }; }
   if(cooking){
@@ -903,7 +905,7 @@ function openSongMenu(s,ev){
   if(ev) ev.stopPropagation();
   MENUSONG=s; $("sm-t").textContent=s.title||""; $("sm-a").textContent=s.artist||"";
   $("sm-save").textContent = SAVED.indexOf(s.slug)>=0 ? "\u2665 Remove from library" : "\u2661 Save to library";
-  { const has=!!s.stems; ["sm-kar","sm-cov"].forEach(id=>{ const el=$(id); if(el) el.style.display=has?"":"none"; }); }
+  { const has=STEMS_LIVE&&!!s.stems; ["sm-kar","sm-cov"].forEach(id=>{ const el=$(id); if(el) el.style.display=has?"":"none"; }); }
   { const sdb=$("sm-dl"); if(sdb){ sdb.textContent="Download song"; dlGet(s.slug).then(loc=>{ if(MENUSONG===s&&loc) sdb.textContent="Remove download"; }); } }
   $("songmenu").classList.add("on");
 }
@@ -1297,6 +1299,7 @@ function openPlayer(i){
 }
 function playInline(i,mode){
   RADIO=null;
+  if(!STEMS_LIVE&&mode) mode="regular";
   if(!QUEUE.includes(i)){ QUEUE.push(i); qpos=QUEUE.length-1; }
   else { qpos=QUEUE.indexOf(i); }
   renderQueue();
@@ -1558,7 +1561,7 @@ document.addEventListener("visibilitychange", ()=>{
    the song actually needs the Web Audio graph (stems, karaoke/cover, an fx
    toggle). Plain playback keeps the OS audio session happy (iOS background
    play, lock-screen controls) and can never go silent from graph states */
-function normMode(v){ return (v==="karaoke"||v==="cover"||v==="regular")?v:"regular"; }
+function normMode(v){ return STEMS_LIVE?((v==="karaoke"||v==="cover"||v==="regular")?v:"regular"):"regular"; }
 function wantGraph(s){
   if(s && s.stems) return true;
   if(BASSMODE>0 || window._e8d || (wet && wet.gain.value>0)) return true;
@@ -1664,6 +1667,7 @@ function applyStemGains(){
   }
 }
 function setMode(m){
+  if(!STEMS_LIVE) m="regular";
   if(!HASSTEMS||!STEMELS||!audio||!actx) return;
   curMode=m; routeAudio();
   switchLock=performance.now();
@@ -1696,6 +1700,7 @@ function syncSetUI(){
 (function initSettings(){
   const g=$("gearbtn"), sp=$("setpanel"); if(!g||!sp) return;
   g.onclick=()=>showTab("set");
+  if(!STEMS_LIVE){ sp.querySelectorAll('.sopt[data-m="karaoke"],.sopt[data-m="cover"]').forEach(b=>b.style.display="none"); }
   sp.querySelectorAll(".sopt[data-m]").forEach(b=>b.onclick=()=>{ try{ localStorage.setItem("rmixDefMode", b.dataset.m); }catch(e){} syncSetUI(); });
   syncSetUI();
 })();
