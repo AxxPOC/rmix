@@ -219,6 +219,7 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
         <button class="sopt onx" data-v="songs">Songs</button>
         <button class="sopt" data-v="playlists">Playlists</button>
         <button class="sopt" data-v="albums">Albums</button>
+        <button class="sopt" data-v="dl">Downloads</button>
       </div>
       <div class="lrow" id="plpick" style="display:none;flex-wrap:wrap;margin-top:10px"></div>
       <div class="empty" id="libsout" style="display:none">Sign in to build your library. <button class="tog" id="golock2" style="margin-left:8px">My account</button></div>
@@ -226,6 +227,10 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
         <div id="libsongs">
           <div class="slist" id="mygrid"></div>
           <div class="empty" id="myempty" style="display:none">Nothing saved yet. Tap Save on any song in Discover.</div>
+        </div>
+        <div id="libdls" style="display:none">
+          <div class="slist" id="dlgrid"></div>
+          <div class="empty" id="dlempty" style="display:none">Nothing downloaded yet. Play a song and tap the download button in the player. RMIX+ keeps up to 8 hours offline.</div>
         </div>
         <div id="libpls" style="display:none">
           <div class="lrow" id="plnewrow">
@@ -361,6 +366,7 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
       <button class="pp" id="pp" onclick="togglePlay()">&#9654;</button>
       <button class="tbtn" id="tnext" onclick="nextTrack()" title="Next">&#9197;</button>
       <button class="tbtn" id="trep" onclick="tRepeat()" title="Repeat"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
+      <button class="tbtn" id="dlbtn" onclick="dlToggle()" title="Download for offline" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 3h14v2H5v-2z"/></svg></button>
     </div>
     <div id="queuebox">
       <div class="qhead">
@@ -430,7 +436,7 @@ function renderAuth(){
   refreshPlaylists().then(function(){ if(LIBV==="playlists" && !PLVIEW) renderPls(); });
 }
 async function refreshAuth(){
-  if(RMTOK){ const j=await authFetch("/api/auth/me"); if(j&&j.ok){ ME=j; } else { ME=null; RMTOK=null; try{ localStorage.removeItem("rmix_tok"); }catch(e){} } }
+  if(RMTOK){ const j=await authFetch("/api/auth/me"); if(j&&j.ok){ ME=j; cachePlan(); } else { ME=null; RMTOK=null; try{ localStorage.removeItem("rmix_tok"); }catch(e){} } }
   else ME=null;
   renderAuth();
 }
@@ -450,7 +456,7 @@ $("libtn").onclick=async()=>{
   lmsg("Checking...", false);
   const body={email:em,password:pw}; if(lmode==="up") body.name=$("liname").value.trim();
   const j=await authFetch(lmode==="up"?"/api/auth/signup":"/api/auth/login", body);
-  if(j&&j.ok){ RMTOK=j.token; ME=j; try{ localStorage.setItem("rmix_tok", j.token); }catch(e){} lmsg(""); renderAuth(); }
+  if(j&&j.ok){ RMTOK=j.token; ME=j; cachePlan(); try{ localStorage.setItem("rmix_tok", j.token); }catch(e){} lmsg(""); renderAuth(); }
   else lmsg((j&&j.error)||"Couldn't sign in.", true);
   btn.disabled=false;
 };
@@ -461,12 +467,13 @@ $("golock2").onclick=()=>showTab("acct");
 
 /* ---------- listen gate + free-hours meter + RMIX+ ---------- */
 let PAYWALLED=false, METER={open:0,pending:0};
-async function canStream(){
+async function canStream(mode){
   PAYWALLED=false;
-  if(!RMTOK){ showTab("acct"); lmsg("Sign in to listen. Free accounts stream 3 hours a month, or go unlimited with RMIX+ for $7.99/mo.", true); return false; }
+  if(!RMTOK){ showTab("acct"); lmsg("Sign in to listen. Radio is always free, and free accounts stream 3 hours of on-demand music a month. RMIX+ is $7.99/mo for unlimited, ad-free listening with background play and offline downloads.", true); return false; }
+  if(mode==="radio"||mode==="dl") return true;
   try{
     const j=await authFetch("/api/auth/me");
-    if(j&&j.ok){ ME=j; renderAcctPlan(); if(j.plan==="plus") return true; if((j.left|0)>0) return true; paywallShow(false); return false; }
+    if(j&&j.ok){ ME=j; cachePlan(); renderAcctPlan(); if(j.plan==="plus") return true; if((j.left|0)>0) return true; paywallShow(false); return false; }
   }catch(e){}
   showTab("acct"); lmsg("Sign in to listen.", true); return false;
 }
@@ -477,7 +484,7 @@ function paywallShow(stopNow){
   }
   METER.open=0; METER.pending=0; PAYWALLED=true;
   showTab("acct");
-  lmsg("You're out of free streaming this month. RMIX+ is $7.99/mo for unlimited.", true);
+  lmsg("You're out of free on-demand streaming this month. RMIX+ is $7.99/mo for unlimited, ad-free listening with background play and offline downloads.", true);
 }
 async function meterPost(sec){
   if(!RMTOK) return;
@@ -490,7 +497,7 @@ async function meterPost(sec){
   }catch(e){}
 }
 setInterval(function(){
-  const playing = audio && !audio.paused;
+  const playing = audio && !audio.paused && !RADIO && ADCUE==null;
   if(playing){
     if(!METER.open) METER.open = Date.now();
     else if(Date.now()-METER.open >= 30000){ METER.pending += Math.round((Date.now()-METER.open)/1000); METER.open = Date.now(); }
@@ -513,15 +520,21 @@ function renderAcctPlan(){
   const p=$("planbox"); if(!p) return;
   if(!ME){ p.innerHTML=""; return; }
   if(ME.plan==="plus"){
-    p.innerHTML='<div class="note" style="margin-top:4px"><b>RMIX+</b> \u2014 unlimited streaming'+(ME.admin?' (included with your admin account)':'')+'</div>';
+    p.innerHTML='<div class="note" style="margin-top:4px"><b>RMIX+</b> \u2014 unlimited on-demand streaming, no ads, background play, and 8 hours of offline downloads'+(ME.admin?' (included with your admin account)':'')+'</div>';
   } else {
     const left=Math.max(0, Number(ME.left!=null?ME.left:FREEHOURS*3600));
-    p.innerHTML='<div class="note" style="margin-top:4px"><b>Free plan</b> \u2014 3 hours of streaming a month. About '+fmtLeft(left)+' left this month.</div>'
-      +'<div class="lrow" style="margin-top:8px"><button id="upbtn">Get RMIX+ \u2014 $7.99/mo, unlimited</button></div><div class="msg" id="upnote" style="display:none"></div>';
+    p.innerHTML='<div class="note" style="margin-top:4px"><b>Free plan</b> \u2014 radio is always free (with ads). On-demand: 3 hours a month, about '+fmtLeft(left)+' left this month.</div>'
+      +'<div class="lrow" style="margin-top:8px"><button id="upbtn">Get RMIX+ \u2014 $7.99/mo</button></div><div class="msg" id="upnote" style="display:none"></div>';
     const b=$("upbtn"); if(b) b.onclick=doUpgrade;
   }
 }
 const FREEHOURS=3;
+/* ---------- ads + plan entitlements ---------- */
+const ADS=[{id:"axx1",name:"Axx Express",dur:16.1},{id:"5a1",name:"5a Tactical",dur:13.9}];
+let ADIX=0;
+function nextAd(){ const a=ADS[ADIX%ADS.length]; ADIX++; return a; }
+function isPlus(){ try{ if(ME && ME.plan==="plus") return true; }catch(e){} try{ return localStorage.getItem("rmix_plan")==="plus"; }catch(e){ return false; } }
+function cachePlan(){ try{ if(ME && ME.plan==="plus"){ localStorage.setItem("rmix_plan","plus"); } else if(ME){ localStorage.removeItem("rmix_plan"); } }catch(e){} }
 async function doUpgrade(){
   const n=$("upnote"); if(n){ n.style.display="block"; n.className="msg"; n.textContent="Opening checkout\u2026"; }
   const j=await authFetch("/api/upgrade").catch(function(){ return null; });
@@ -548,6 +561,88 @@ async function doUpgrade(){
   }catch(e){}
 })();
 
+/* ---------- offline downloads (RMIX+) ---------- */
+const DLCAP=8*3600;
+function dlOpen(){
+  return new Promise(res=>{
+    let done=false; const fin=v=>{ if(!done){ done=true; res(v); } };
+    try{
+      const r=indexedDB.open("rmixdl",1);
+      r.onupgradeneeded=e=>{ try{ r.result.createObjectStore("songs",{keyPath:"slug"}); }catch(x){} };
+      r.onsuccess=e=>fin(e.target.result); r.onerror=()=>fin(null);
+      setTimeout(()=>fin(null),3000);
+    }catch(e){ fin(null); }
+  });
+}
+async function dlAll(){
+  const db=await dlOpen(); if(!db) return [];
+  return new Promise(res=>{
+    try{ const tx=db.transaction("songs","readonly"); const rq=tx.objectStore("songs").getAll();
+      rq.onsuccess=()=>res(rq.result||[]); rq.onerror=()=>res([]); }catch(e){ res([]); }
+  });
+}
+async function dlGet(slug){
+  if(!slug) return null;
+  const db=await dlOpen(); if(!db) return null;
+  return new Promise(res=>{
+    try{ const tx=db.transaction("songs","readonly"); const rq=tx.objectStore("songs").get(slug);
+      rq.onsuccess=()=>res(rq.result||null); rq.onerror=()=>res(null); }catch(e){ res(null); }
+  });
+}
+async function dlPut(rec){
+  const db=await dlOpen(); if(!db) return false;
+  return new Promise(res=>{
+    try{ const tx=db.transaction("songs","readwrite"); tx.objectStore("songs").put(rec);
+      tx.oncomplete=()=>res(true); tx.onerror=()=>res(false); }catch(e){ res(false); }
+  });
+}
+async function dlDel(slug){
+  const db=await dlOpen(); if(!db) return false;
+  return new Promise(res=>{
+    try{ const tx=db.transaction("songs","readwrite"); tx.objectStore("songs").delete(slug);
+      tx.oncomplete=()=>res(true); tx.onerror=()=>res(false); }catch(e){ res(false); }
+  });
+}
+async function dlSeconds(){ const all=await dlAll(); return all.reduce((a,b)=>a+(Number(b.duration)||0),0); }
+async function dlToggle(){
+  if(!isPlus()){ toast("Offline downloads are part of RMIX+"); showTab("acct"); return; }
+  if(cur<0) return; const s=window.LIB[cur]; if(!s) return;
+  const loc=await dlGet(s.slug);
+  if(loc){ await dlDel(s.slug); toast("Download removed"); dlBtnState(); renderLib(); return; }
+  const used=await dlSeconds(); const d=Number(s.duration)||0;
+  if(used+d>DLCAP){ toast("8 hour offline limit reached"); return; }
+  const b=$("dlbtn"); if(b){ b.disabled=true; }
+  try{
+    let url=API+"/audio/"+s.slug; if(!(s.kv||s.mode)) url=s.audio;
+    const r=await fetch(url); if(!r.ok) throw new Error("fetch failed");
+    const blob=await r.blob();
+    await dlPut({slug:s.slug,title:s.title,artist:s.artist||"",album:s.album||"",cover:s.cover||"",duration:d,blob:blob,ts:Date.now()});
+    toast("Downloaded for offline play");
+  }catch(e){ toast("Download failed"); }
+  const b2=$("dlbtn"); if(b2){ b2.disabled=false; }
+  dlBtnState(); renderLib();
+}
+function dlBtnState(){
+  const b=$("dlbtn"); if(!b) return;
+  const s=(window.LIB&&cur>=0)?window.LIB[cur]:null;
+  if(!s||RADIO){ b.style.display="none"; return; }
+  b.style.display="";
+  if(!isPlus()){ b.textContent="DL+"; return; }
+  b.textContent="\u2b73";
+  dlGet(s.slug).then(loc=>{ if(loc&&window.LIB[cur]&&window.LIB[cur].slug===s.slug) b.textContent="\u2713"; });
+}
+async function renderDls(){
+  const g=$("dlgrid"); if(!g) return;
+  const all=await dlAll();
+  const e=$("dlempty"); if(e) e.style.display=all.length?"none":"block";
+  g.innerHTML="";
+  all.sort((a,b)=>(b.ts||0)-(a.ts||0));
+  all.forEach(rec=>{
+    let idx=(window.LIB||[]).findIndex(x=>x.slug===rec.slug);
+    if(idx<0){ idx=window.LIB.length; window.LIB.push(Object.assign({},rec,{kv:true,audio:true,_dl:1})); }
+    g.appendChild(rowFor(window.LIB[idx],{}));
+  });
+}
 /* ---------- generator ---------- */
 let job = null;
 function msg(text, err){ const m=$("msg"); m.style.display="block"; m.className="msg"+(err?" err":""); m.textContent=text; }
@@ -941,6 +1036,7 @@ $("infosheet").onclick=(ev)=>{ if(ev.target.id==="infosheet") $("infosheet").cla
 async function loadLibrary(){
   let songs=[];
   try{ const r=await fetch("library.json",{cache:"no-store"}); const j=await r.json(); if(j&&j.songs) songs=j.songs.slice(); }catch(e){}
+  if(!songs.length){ try{ const c=JSON.parse(localStorage.getItem("rmix_lib")||"null"); if(c&&c.length) songs=c; }catch(e){} }
   window.LIB = songs;
   renderGrid(); renderCollections(); renderRadio(); loadMyLib();
   try{
@@ -958,6 +1054,7 @@ async function loadLibrary(){
       }
     });
     window.LIB = songs;
+    try{ localStorage.setItem("rmix_lib", JSON.stringify(songs)); }catch(e){}
     renderGrid(); renderCollections(); renderRadio(); loadMyLib();
   }catch(e){}
 }
@@ -985,8 +1082,10 @@ function renderLib(){
   $("libsongs").style.display = LIBV==="songs" ? "block" : "none";
   $("libpls").style.display = LIBV==="playlists" ? "block" : "none";
   $("libalbs").style.display = LIBV==="albums" ? "block" : "none";
+  $("libdls").style.display = LIBV==="dl" ? "block" : "none";
   if(LIBV==="playlists"){ PLVIEW ? renderPlDetail() : renderPls(); }
   if(LIBV==="albums") renderAlbs();
+  if(LIBV==="dl") renderDls();
   if(LIBV==="songs") loadMyLib();
 }
 async function refreshPlaylists(){
@@ -1086,8 +1185,9 @@ function stationSchedule(name,list){
   let rnd=seed||1;
   const rand=()=>{ rnd=(rnd*1664525+1013904223)>>>0; return rnd/4294967296; };
   for(let i=arr.length-1;i>0;i--){ const j=Math.floor(rand()*(i+1)); const t=arr[i]; arr[i]=arr[j]; arr[j]=t; }
-  const sched=[]; let t=0;
-  arr.forEach(i=>{ const d=window.LIB[i].duration||180; sched.push({i,at:t,dur:d}); t+=d; });
+  const sched=[]; let t=0, since=0, aix=0;
+  arr.forEach(i=>{ const d=window.LIB[i].duration||180; sched.push({i,at:t,dur:d}); t+=d; since++;
+    if(since>=3){ const ad=ADS[aix%ADS.length]; aix++; sched.push({ad:ad.id,adname:ad.name,at:t,dur:ad.dur}); t+=ad.dur; since=0; } });
   return {sched,total:t||1};
 }
 function radioTune(off){
@@ -1129,6 +1229,25 @@ function radioDrift(){
   if(Math.abs(audio.currentTime-want)>4){ try{ audio.currentTime=want; }catch(e){} }
 }
 setInterval(radioDrift,15000);
+function playAdSlot(k){
+  const item=RADIO&&RADIO.sched[k]; if(!item||!item.ad) return;
+  if(!audio) audio=makeAudio();
+  audio.src=API+"/api/ad/"+item.ad;
+  $("nowt").textContent="Ad \u00b7 "+item.adname; $("nowa").textContent="Sponsor";
+  const mn=$("mini"); if(mn){ mn.classList.add("on"); $("minit").textContent="Ad \u00b7 "+item.adname; $("minia").textContent="Sponsor"; }
+  try{ if("mediaSession" in navigator){ navigator.mediaSession.metadata=new MediaMetadata({title:"Ad \u00b7 "+item.adname,artist:"Sponsor",album:"",artwork:[]}); } }catch(e){}
+  const want=(Date.now()/1000-RADIO.anchor)%RADIO.total-item.at;
+  radioTune(want);
+  audio.play().then(()=>setPP("&#10074;&#10074;")).catch(()=>{});
+}
+function playAdAudio(ad){
+  if(!audio) audio=makeAudio();
+  audio.src=API+"/api/ad/"+ad.id;
+  $("nowt").textContent="Ad \u00b7 "+ad.name; $("nowa").textContent="Sponsor";
+  const mn=$("mini"); if(mn){ mn.classList.add("on"); $("minit").textContent="Ad \u00b7 "+ad.name; $("minia").textContent="Sponsor"; }
+  try{ if("mediaSession" in navigator){ navigator.mediaSession.metadata=new MediaMetadata({title:"Ad \u00b7 "+ad.name,artist:"Sponsor",album:"",artwork:[]}); } }catch(e){}
+  audio.play().then(()=>setPP("&#10074;&#10074;")).catch(()=>{});
+}
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && RADIO){ try{ radioSync(); }catch(e){} } });
 const _nt=nextTrack, _pt=prevTrack;
 nextTrack=function(auto){ if(RADIO && !auto){ toast("Radio's live \u2014 no skipping"); return; } return _nt.apply(null,arguments); };
@@ -1136,6 +1255,7 @@ prevTrack=function(){ if(RADIO){ toast("Radio's live \u2014 no skipping"); retur
 let cur=-1, LRC=[], actx=null, bass=null, bsub=null, panner=null, lfoGain=null, wet=null, dry=null, conv=null, audio=null, stripOut=null, mixG=null, mainG=null, curMode=null, SYN=null, schedTimer=null, schedPos=0, prox=null, neg8d=null;
 let HASSTEMS=false, STEMELS=null, STEMG=null, WORDS=null, WORDSmap={}, switchLock=0;
 let QUEUE=[], qpos=-1, SHUFFLE=false, REPEAT="off", AUTOQ=false;
+let ADCUE=null, ADCOUNT=0;
 try{ SHUFFLE=localStorage.getItem("rmix_shuffle")==="1"; REPEAT=localStorage.getItem("rmix_repeat")||"off"; AUTOQ=localStorage.getItem("rmix_autoq")==="1"; }catch(e){}
 function esc(s){ return String(s||"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]||c)); }
 const STEMLIST=[["lead","Lead vocals"],["backup","Backup vocals"],["drums","Drums"],["piano","Keys"],["bass","Bass"],["guitar","Guitar"],["other","Others"]];
@@ -1149,6 +1269,7 @@ function parseLRC(txt){
 }
 async function audioUrl(i){
   const s=window.LIB[i];
+  try{ const loc=await dlGet(s.slug); if(loc&&loc.blob) return URL.createObjectURL(loc.blob); }catch(e){}
   if(s.kv || s.mode) return API+"/audio/"+s.slug;
   return s.audio;
 }
@@ -1168,8 +1289,12 @@ function playInline(i,mode){
   playIndex(i,mode);
 }
 async function playIndex(i,forced){
-  if(!(await canStream())) return;
-  cur=i; const s=window.LIB[i];
+  const s=window.LIB[i];
+  if(!s){ if(RADIO) playAdSlot(qpos); return; }
+  if(RADIO){ if(!(await canStream("radio"))) return; }
+  else if(s._dl && !navigator.onLine){ if(!isPlus()){ showTab("acct"); lmsg("Offline listening is part of RMIX+.", true); return; } }
+  else if(!(await canStream())) return;
+  cur=i;
   $("art").src = s.cover;
   $("nowt").textContent = s.title; $("nowa").textContent = s.artist||"";
   requestAnimationFrame(()=>applyMarquee());
@@ -1209,6 +1334,7 @@ async function playIndex(i,forced){
   const mn=$("mini"); if(mn){ mn.classList.add("on"); $("miniart").src=s.cover||""; $("minit").textContent=s.title||""; $("minia").textContent=s.artist||""; }
   audio.play().then(()=>{ setPP("&#10074;&#10074;"); }).catch(()=>{});
   location.hash = "#play-"+s.slug;
+  dlBtnState();
   buildLyr();
   const setLrc=(txt)=>{ LRC=parseLRC(txt); buildLyr(); };
   if(!lrcsrc && (s.hasLrc||s.hasPlain)){
@@ -1303,7 +1429,7 @@ function closePlayer(){
 function addToQueue(i){ if(RADIO){ toast("Radio's playing, the queue is the station"); return; } if(i<0||QUEUE.includes(i)){ renderQueue(); return; } QUEUE.push(i); renderQueue(); }
 function removeFromQueue(idx){ if(RADIO){ toast("Radio's playing, the queue is the station"); return; } if(idx===qpos||idx<0||idx>=QUEUE.length) return; QUEUE.splice(idx,1); if(idx<qpos) qpos--; renderQueue(); }
 function clearQueue(){ if(RADIO){ toast("Radio's playing, the queue is the station"); return; } QUEUE = qpos>=0 ? [QUEUE[qpos]] : []; qpos = QUEUE.length?0:-1; renderQueue(); }
-function jumpTo(idx,radio){ if(idx<0||idx>=QUEUE.length) return; qpos=idx; if(!radio) RADIO=null; playIndex(QUEUE[idx]); }
+function jumpTo(idx,radio){ if(idx<0||idx>=QUEUE.length) return; qpos=idx; if(!radio) RADIO=null; if(RADIO&&!QUEUE[idx]){ playAdSlot(idx); return; } playIndex(QUEUE[idx]); }
 function toggleQueue(){ $("queuebox").classList.toggle("on"); renderQueue(); }
 function tShuffle(){ SHUFFLE=!SHUFFLE; $("tshuf").classList.toggle("onx",SHUFFLE); try{ localStorage.setItem("rmix_shuffle",SHUFFLE?"1":"0"); }catch(e){} }
 function tRepeat(){ REPEAT = REPEAT==="off"?"all":(REPEAT==="all"?"one":"off"); setRepeatUI(); try{ localStorage.setItem("rmix_repeat",REPEAT); }catch(e){} }
@@ -1328,6 +1454,7 @@ function autoQueue(){
 }
 function nextTrack(fromEnded){
   if(RADIO){ if(fromEnded){ radioSync(); } else { toast("It's live radio, no skipping"); } return; }
+  if(ADCUE!=null){ const n=ADCUE; ADCUE=null; qpos=n; renderQueue(); playIndex(QUEUE[n]); return; }
   if(!QUEUE.length) return;
   if(fromEnded && REPEAT==="one"){ if(audio){ audio.currentTime=0; audio.play().catch(()=>{}); } return; }
   let n;
@@ -1338,6 +1465,7 @@ function nextTrack(fromEnded){
     else if(AUTOQ){ if(autoQueue()>0) n=qpos+1; else { stopAtEnd(); return; } }
     else { stopAtEnd(); return; }
   }
+  if(fromEnded && !isPlus() && QUEUE[n]!=null){ ADCOUNT++; if(ADCOUNT%3===0){ ADCUE=n; playAdAudio(nextAd()); return; } }
   qpos=n; renderQueue(); playIndex(QUEUE[qpos]);
 }
 function prevTrack(){
@@ -1400,6 +1528,14 @@ function routeAudio(){
   try{ if(!STEMELS && mainG && mainG.gain.value!==1){ mainG.gain.cancelScheduledValues(actx.currentTime); mainG.gain.setTargetAtTime(1,actx.currentTime,0.1); } }catch(e){}
 }
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && actx && actx.state==="suspended"){ try{ actx.resume(); }catch(e){} } });
+/* background playback is an RMIX+ feature: free accounts pause when the app goes to the background */
+document.addEventListener("visibilitychange", ()=>{
+  if(document.hidden && audio && !audio.paused && !isPlus()){
+    try{ audio.pause(); }catch(e){}
+    if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{ x.el.pause(); }catch(e){} });
+    setPP("&#9654;");
+  }
+});
 /* sound-safe routing: the audio element stays a plain, native element unless
    the song actually needs the Web Audio graph (stems, karaoke/cover, an fx
    toggle). Plain playback keeps the OS audio session happy (iOS background
@@ -1415,7 +1551,7 @@ function makeAudio(){
   a.ontimeupdate = ()=>{ paint(); };
   a.onended = ()=>{ nextTrack(true); };
   a.onplay = ()=>{ stemSyncAll(); try{ if("mediaSession" in navigator) navigator.mediaSession.playbackState="playing"; }catch(e){} };
-  a.onpause = ()=>{ try{ if("mediaSession" in navigator) navigator.mediaSession.playbackState="paused"; }catch(e){} if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.pause();}catch(e){} }); if(RADIO && !PAYWALLED){ setTimeout(()=>{ if(RADIO && !PAYWALLED && audio && audio.paused){ try{ audio.play(); }catch(e){} } },400); } };
+  a.onpause = ()=>{ try{ if("mediaSession" in navigator) navigator.mediaSession.playbackState="paused"; }catch(e){} if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.pause();}catch(e){} }); if(RADIO && !PAYWALLED && document.visibilityState==="visible"){ setTimeout(()=>{ if(RADIO && !PAYWALLED && audio && audio.paused && document.visibilityState==="visible"){ try{ audio.play(); }catch(e){} } },400); } };
   a.onseeking = ()=>{ if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.currentTime=audio.currentTime;}catch(e){} }); };
   try{ if("mediaSession" in navigator){ navigator.mediaSession.setActionHandler("play",()=>{ if(audio && !PAYWALLED) audio.play(); }); navigator.mediaSession.setActionHandler("pause",()=>{ if(!RADIO) togglePlay(); }); navigator.mediaSession.setActionHandler("nexttrack",()=>{ nextTrack(); }); navigator.mediaSession.setActionHandler("previoustrack",()=>{ prevTrack(); });
     try{ navigator.mediaSession.setActionHandler("seekbackward",()=>{ if(audio) audio.currentTime=Math.max(0,audio.currentTime-10); }); navigator.mediaSession.setActionHandler("seekforward",()=>{ if(audio) audio.currentTime=Math.min(audio.duration||1e9,audio.currentTime+10); }); navigator.mediaSession.setActionHandler("seekto",(d)=>{ if(audio&&d&&d.seekTime!=null){ try{ if(d.fastSeek&&audio.fastSeek){ audio.fastSeek(d.seekTime); } else { audio.currentTime=d.seekTime; } }catch(e){} } }); }catch(e){} } }catch(e){}
