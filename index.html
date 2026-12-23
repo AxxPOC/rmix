@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
-<!-- rmix build 20261223m: settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261223n: live catalog watcher (discover, library, radio and search pick up new songs and metadata edits within a few seconds of landing, no app reload needed);  settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ is $7.99/mo for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -1050,6 +1050,49 @@ function showInfo(s){
 
 $("is-x").onclick=()=>$("infosheet").classList.remove("on");
 $("infosheet").onclick=(ev)=>{ if(ev.target.id==="infosheet") $("infosheet").classList.remove("on"); };
+/* ---------- live catalog watcher: picks up new songs and edits without a reload ---------- */
+let CATREV=0, CATTIMER=null, CATBUSY=false;
+async function catRefresh(){
+  if(CATBUSY) return; CATBUSY=true;
+  try{
+    const r=await fetch(API+"/songs",{cache:"no-store"});
+    const j=await r.json();
+    if(Array.isArray(j)){
+      let changed=false;
+      const songs=window.LIB||[];
+      j.forEach(s=>{
+        const ex=songs.find(x=>x.slug===s.slug);
+        if(!ex){ songs.push({slug:s.slug,title:s.title,artist:s.artist,cover:s.cover,duration:s.duration,mode:s.mode,album:s.album,status:s.status,ts:s.ts,genre:s.genre,explicit:s.explicit,hasLrc:!!s.hasLrc,hasPlain:!!s.hasPlain,stems:!!s.stems,audio:s.audio,kv:true}); changed=true; }
+        else {
+          ["title","artist","cover","album","genre","mode","status","duration"].forEach(k=>{ if(s[k]!==undefined && s[k]!==null && ex[k]!==s[k]){ ex[k]=s[k]; changed=true; } });
+          if(s.stems && !ex.stems){ ex.stems=1; changed=true; }
+          if(s.audio!==undefined && !!s.audio!==!!ex.audio){ ex.audio=s.audio; changed=true; }
+          if(s.explicit!==undefined && s.explicit!==null && !!s.explicit!==!!ex.explicit){ ex.explicit=s.explicit; changed=true; }
+          if(s.hasLrc && !ex.hasLrc){ ex.hasLrc=true; changed=true; }
+        }
+      });
+      if(changed){
+        window.LIB=songs;
+        try{ localStorage.setItem("rmix_lib", JSON.stringify(songs)); }catch(e){}
+        renderGrid(); renderCollections(); renderRadio(); loadMyLib();
+      }
+    }
+  }catch(e){}
+  CATBUSY=false;
+}
+async function catPoll(){
+  try{
+    const r=await fetch(API+"/librev",{cache:"no-store"});
+    const j=await r.json();
+    const rev=(j&&j.rev)||0;
+    if(rev && rev!==CATREV){ CATREV=rev; if(CATREV!==0 && j.rev!==undefined) catRefresh(); }
+  }catch(e){}
+}
+function startCatalogWatch(){
+  if(CATTIMER) return;
+  CATTIMER=setInterval(catPoll,1000);
+  catPoll();
+}
 async function loadLibrary(){
   let songs=[];
   try{ const r=await fetch("library.json",{cache:"no-store"}); const j=await r.json(); if(j&&j.songs) songs=j.songs.slice(); }catch(e){}
@@ -1829,6 +1872,7 @@ async function refreshApp(checkOnly){
 refreshApp(true);
 
 loadLibrary();
+startCatalogWatch();
 setRepeatUI();
 if(SHUFFLE) $("tshuf").classList.add("onx");
 refreshAuth().then(offlineLanding);
