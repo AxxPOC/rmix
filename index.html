@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
-<!-- rmix build 20261223i: bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261223j: settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ is $7.99/mo for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -307,9 +307,8 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
     <div class="panel">
       <h2>Settings</h2>
       <div id="setpanel" style="display:block;border:0;padding:0;margin:0;background:none">
-        <div class="setlbl">Default play mode &middot; songs open in this mode</div>
+        <div class="setlbl">Special mode &middot; the player button toggles this</div>
         <div class="setrow">
-          <button class="sopt" data-m="regular">Regular</button>
           <button class="sopt" data-m="karaoke">Karaoke</button>
           <button class="sopt" data-m="cover">Instrumental cover</button>
         </div>
@@ -356,6 +355,7 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
     <div class="np">
       <div style="min-width:0;flex:1"><div class="nt" id="nowt"></div><div class="na" id="nowa"></div></div>
       <button class="tog" id="qbtn" onclick="toggleQueue()">Queue <span id="qcount">0</span></button>
+      <button class="tog" id="pmodebtn" onclick="togglePMode()" style="display:none">Karaoke</button>
     </div>
     <div class="seekrow">
       <div class="seek" id="seek"><i id="fill" style="width:0"></i></div>
@@ -1347,8 +1347,8 @@ async function playIndex(i,forced){
     }
   }
   if(s.stems){ HASSTEMS = true;
-    let dm=null; try{ dm=localStorage.getItem("rmixDefMode"); }catch(e){}
-    curMode = forced || normMode(dm); }
+    curMode = normMode(forced); }
+  const pmb=$("pmodebtn"); if(pmb){ pmb.style.display=(STEMS_LIVE&&HASSTEMS)?"":"none"; pmodeLabel(); }
   else if(forced){ toast("Karaoke stems are still cooking for this song, so it opens normal for now"); }
   routeAudio(); applyMode();
   // start audio right away; lyrics, word timing and stems load in parallel so the song starts fast
@@ -1544,7 +1544,7 @@ function routeAudio(){
   }
   if(window._routedFx) return;
   try{ window._msrc.disconnect(); }catch(e){}
-  try{ if(STEMELS) window._msrc.connect(mainG); if(window._split) window._msrc.connect(window._split); }catch(e){}
+  try{ window._msrc.connect(mainG); if(window._split) window._msrc.connect(window._split); }catch(e){}
   window._routedFx=true;
   try{ if(!STEMELS && mainG && mainG.gain.value!==1){ mainG.gain.cancelScheduledValues(actx.currentTime); mainG.gain.setTargetAtTime(1,actx.currentTime,0.1); } }catch(e){}
 }
@@ -1649,6 +1649,7 @@ function ensureStems(){
       if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.pause();}catch(e){} });
       HASSTEMS=false; STEMELS=null; STEMG=null;
       curMode="regular";
+      { const pb=$("pmodebtn"); if(pb){ pb.style.display="none"; pmodeLabel(); } }
       try{ if(actx&&mainG){ mainG.gain.cancelScheduledValues(actx.currentTime); mainG.gain.setTargetAtTime(1,actx.currentTime,0.1); } }catch(e){}
       routeAudio();
       try{ toast("Stems didn't load for this one, so it's playing the full song"); }catch(e){}
@@ -1690,17 +1691,20 @@ function stemSyncAll(){
     else if(st.el.paused){ try{ st.el.play().catch(()=>{}); }catch(e){} }
   }
 }
+function specMode(){ let dm=null; try{ dm=localStorage.getItem("rmixDefMode"); }catch(e){} return dm==="cover"?"cover":"karaoke"; }
+function pmodeLabel(){ const b=$("pmodebtn"); if(!b) return; const sm=specMode(); b.textContent = sm==="cover"?"Cover":"Karaoke"; b.classList.toggle("onx", STEMS_LIVE&&HASSTEMS&&curMode!=="regular"&&curMode!=="none"); }
+function togglePMode(){ if(!STEMS_LIVE||!HASSTEMS||!audio) return; setMode((curMode==="regular"||curMode==="none")?specMode():"regular"); pmodeLabel(); }
 function syncSetUI(){
   const sp=$("setpanel"); if(!sp) return;
   let dm=null; try{ dm=localStorage.getItem("rmixDefMode"); }catch(e){}
-  if(dm!=="regular"&&dm!=="karaoke"&&dm!=="cover") dm="regular";
+  if(dm!=="karaoke"&&dm!=="cover") dm="karaoke";
   try{ localStorage.setItem("rmixDefMode", dm); }catch(e){}
   sp.querySelectorAll(".sopt").forEach(b=>b.classList.toggle("onx", b.dataset.m===dm));
+  pmodeLabel();
 }
 (function initSettings(){
   const g=$("gearbtn"), sp=$("setpanel"); if(!g||!sp) return;
   g.onclick=()=>showTab("set");
-  if(!STEMS_LIVE){ sp.querySelectorAll('.sopt[data-m="karaoke"],.sopt[data-m="cover"]').forEach(b=>b.style.display="none"); }
   sp.querySelectorAll(".sopt[data-m]").forEach(b=>b.onclick=()=>{ try{ localStorage.setItem("rmixDefMode", b.dataset.m); }catch(e){} syncSetUI(); });
   syncSetUI();
 })();
@@ -1721,7 +1725,16 @@ function t8d(){ if(!actx||!lfoGain||!panner||!prox||!neg8d) return; const on=!wi
   neg8d.gain.cancelScheduledValues(t); neg8d.gain.setTargetAtTime(on?-0.22:0,t,0.05);
   if(!on) panner.pan.setTargetAtTime(0,t,0.05);
   $("t8d").classList.toggle("onx", on); routeAudio(); }
-function tRev(){ wet.gain.value = wet.gain.value? 0 : 0.35; dry.gain.value = wet.gain.value? 0.8 : 1; $("trev").classList.toggle("onx"); routeAudio(); }
+function tRev(){
+  if(!actx) setupAudio();
+  if(!actx||!wet||!dry) return;
+  const on = !(wet.gain.value>0);
+  const t = actx.currentTime;
+  wet.gain.cancelScheduledValues(t); wet.gain.setTargetAtTime(on?0.35:0, t, 0.05);
+  dry.gain.cancelScheduledValues(t); dry.gain.setTargetAtTime(on?0.8:1, t, 0.05);
+  $("trev").classList.toggle("onx", on);
+  routeAudio();
+}
 
 /* ---------- rebuilt backing for the cover mode ---------- */
 let synBus=null;
