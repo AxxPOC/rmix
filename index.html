@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
-<!-- rmix build 20261223o live catalog watcher (discover, library, radio and search pick up new songs and metadata edits within a few seconds of landing, no app reload needed);  settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261223p live catalog watcher (discover, library, radio and search pick up new songs and metadata edits within a few seconds of landing, no app reload needed);  settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ is $7.99/mo for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -1076,9 +1076,9 @@ async function catRefresh(rev){
         try{ localStorage.setItem("rmix_lib", JSON.stringify(songs)); }catch(e){}
         renderGrid(); renderCollections(); renderRadio(); loadMyLib();
       }
-      else if(rev && (CATRETRIES[rev]||0)<3){ CATRETRIES[rev]=(CATRETRIES[rev]||0)+1; setTimeout(()=>catRefresh(rev),30000); }
+      else if(rev && (CATRETRIES[rev]||0)<5){ CATRETRIES[rev]=(CATRETRIES[rev]||0)+1; setTimeout(()=>catRefresh(rev),30000); }
     }
-  }catch(e){ if(rev && (CATRETRIES[rev]||0)<3){ CATRETRIES[rev]=(CATRETRIES[rev]||0)+1; setTimeout(()=>catRefresh(rev),30000); } }
+  }catch(e){ if(rev && (CATRETRIES[rev]||0)<5){ CATRETRIES[rev]=(CATRETRIES[rev]||0)+1; setTimeout(()=>catRefresh(rev),30000); } }
   CATBUSY=false;
 }
 async function catPoll(){
@@ -1092,6 +1092,7 @@ async function catPoll(){
 function startCatalogWatch(){
   if(CATTIMER) return;
   CATTIMER=setInterval(catPoll,1000);
+  setInterval(()=>{ if(!CATBUSY) catRefresh(); },120000);
   catPoll();
 }
 async function loadLibrary(){
