@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
-<!-- rmix build 20261223h: player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261223i: bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ is $7.99/mo for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -316,6 +316,7 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
         <div class="setlbl" style="margin-top:16px">Audio effects &middot; apply while you listen</div>
         <div class="setrow">
           <button class="tog" id="tbass" onclick="tBass()">Bass boost</button>
+          <button class="tog" id="thbass" onclick="tHbass()">Heavy bass</button>
           <button class="tog" id="txbass" onclick="tXbass()">Extreme bass</button>
           <button class="tog" id="t8d" onclick="t8d()">8D audio</button>
           <button class="tog" id="trev" onclick="tRev()">Reverb</button>
@@ -1711,9 +1712,10 @@ function impulse(sec, decay){
   return buf;
 }
 let BASSMODE=0;
-function setBass(mode){ BASSMODE=mode; $("tbass").classList.toggle("onx", mode===1); $("txbass").classList.toggle("onx", mode===2); if(!bass) return; bass.gain.value= mode===1?16:(mode===2?32:0); if(bsub) bsub.gain.value= mode===1?13:(mode===2?26:0); routeAudio(); }
+function setBass(mode){ BASSMODE=mode; $("tbass").classList.toggle("onx", mode===1); $("thbass").classList.toggle("onx", mode===2); $("txbass").classList.toggle("onx", mode===3); if(!bass) return; const G=[[0,0],[5,3],[9,6],[12,8]][mode]||[0,0]; bass.gain.value=G[0]; if(bsub) bsub.gain.value=G[1]; routeAudio(); }
 function tBass(){ setBass($("tbass").classList.contains("onx")?0:1); }
-function tXbass(){ setBass($("txbass").classList.contains("onx")?0:2); }
+function tHbass(){ setBass($("thbass").classList.contains("onx")?0:2); }
+function tXbass(){ setBass($("txbass").classList.contains("onx")?0:3); }
 function t8d(){ if(!actx||!lfoGain||!panner||!prox||!neg8d) return; const on=!window._e8d; window._e8d=on; const t=actx.currentTime;
   lfoGain.gain.cancelScheduledValues(t); lfoGain.gain.setTargetAtTime(on?0.95:0,t,0.05);
   neg8d.gain.cancelScheduledValues(t); neg8d.gain.setTargetAtTime(on?-0.22:0,t,0.05);
