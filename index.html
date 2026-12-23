@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
-<!-- rmix build 20261223p live catalog watcher (discover, library, radio and search pick up new songs and metadata edits within a few seconds of landing, no app reload needed);  settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261223q live catalog watcher (discover, library, radio and search pick up new songs and metadata edits within a few seconds of landing, no app reload needed);  settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ is $7.99/mo for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -1064,11 +1064,15 @@ async function catRefresh(rev){
         const ex=songs.find(x=>x.slug===s.slug);
         if(!ex){ songs.push({slug:s.slug,title:s.title,artist:s.artist,cover:s.cover,duration:s.duration,mode:s.mode,album:s.album,status:s.status,ts:s.ts,genre:s.genre,explicit:s.explicit,hasLrc:!!s.hasLrc,hasPlain:!!s.hasPlain,stems:!!s.stems,audio:s.audio,kv:true}); changed=true; }
         else {
-          ["title","artist","cover","album","genre","mode","status","duration"].forEach(k=>{ if(s[k]!==undefined && s[k]!==null && ex[k]!==s[k]){ ex[k]=s[k]; changed=true; } });
+          ["title","artist","cover","album","genre","mode","status","duration"].forEach(k=>{
+            if(s[k]!==undefined && s[k]!==null){ if(ex[k]!==s[k]){ ex[k]=s[k]; changed=true; } }
+            else if(k==="status" && ex[k]){ delete ex[k]; changed=true; }
+          });
           if(s.stems && !ex.stems){ ex.stems=1; changed=true; }
           if(s.audio!==undefined && !!s.audio!==!!ex.audio){ ex.audio=s.audio; changed=true; }
-          if(s.explicit!==undefined && s.explicit!==null && !!s.explicit!==!!ex.explicit){ ex.explicit=s.explicit; changed=true; }
-          if(s.hasLrc && !ex.hasLrc){ ex.hasLrc=true; changed=true; }
+          if(s.explicit!==undefined && !!s.explicit!==!!ex.explicit){ ex.explicit=s.explicit; changed=true; }
+          if(s.hasLrc!==undefined && !!s.hasLrc!==!!ex.hasLrc){ ex.hasLrc=!!s.hasLrc; changed=true; }
+          if(s.hasPlain!==undefined && !!s.hasPlain!==!!ex.hasPlain){ ex.hasPlain=!!s.hasPlain; changed=true; }
         }
       });
       if(changed){
