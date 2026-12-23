@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
-<!-- rmix build 20261223j: settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261223k: settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ is $7.99/mo for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -1247,32 +1247,34 @@ function radioDrift(){
 }
 setInterval(radioDrift,15000);
 function playAdSlot(k){
+  ADNOW=true;
   const item=RADIO&&RADIO.sched[k]; if(!item||!item.ad) return;
   if(!audio) audio=makeAudio();
   audio.src=API+"/api/ad/"+item.ad;
   $("nowt").textContent="Ad \u00b7 "+item.adname; $("nowa").textContent="Sponsor";
   const mn=$("mini"); if(mn){ mn.classList.add("on"); $("minit").textContent="Ad \u00b7 "+item.adname; $("minia").textContent="Sponsor"; }
-  try{ if("mediaSession" in navigator){ navigator.mediaSession.metadata=new MediaMetadata({title:"Ad \u00b7 "+item.adname,artist:"Sponsor",album:"",artwork:[]}); } }catch(e){}
+  try{ if("mediaSession" in navigator){ navigator.mediaSession.metadata=new MediaMetadata({title:"Ad \u00b7 "+item.adname,artist:"Sponsor \u00b7 RMIX",album:"",artwork:[]}); } }catch(e){}
   const want=(Date.now()/1000-RADIO.anchor)%RADIO.total-item.at;
   radioTune(want);
   audio.play().then(()=>setPP("&#10074;&#10074;")).catch(()=>{});
 }
 function playAdAudio(ad){
+  ADNOW=true;
   if(!audio) audio=makeAudio();
   audio.src=API+"/api/ad/"+ad.id;
   $("nowt").textContent="Ad \u00b7 "+ad.name; $("nowa").textContent="Sponsor";
   const mn=$("mini"); if(mn){ mn.classList.add("on"); $("minit").textContent="Ad \u00b7 "+ad.name; $("minia").textContent="Sponsor"; }
-  try{ if("mediaSession" in navigator){ navigator.mediaSession.metadata=new MediaMetadata({title:"Ad \u00b7 "+ad.name,artist:"Sponsor",album:"",artwork:[]}); } }catch(e){}
+  try{ if("mediaSession" in navigator){ navigator.mediaSession.metadata=new MediaMetadata({title:"Ad \u00b7 "+ad.name,artist:"Sponsor \u00b7 RMIX",album:"",artwork:[]}); } }catch(e){}
   audio.play().then(()=>setPP("&#10074;&#10074;")).catch(()=>{});
 }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && RADIO){ try{ radioSync(); }catch(e){} } });
 const _nt=nextTrack, _pt=prevTrack;
-nextTrack=function(auto){ if(RADIO && !auto){ toast("Radio's live \u2014 no skipping"); return; } return _nt.apply(null,arguments); };
-prevTrack=function(){ if(RADIO){ toast("Radio's live \u2014 no skipping"); return; } return _pt.apply(null,arguments); };
+nextTrack=function(auto){ if(ADNOW && !auto){ toast("Ads can't be skipped on the free plan"); return; } if(RADIO && !auto){ toast("Radio's live \u2014 no skipping"); return; } return _nt.apply(null,arguments); };
+prevTrack=function(){ if(ADNOW){ toast("Ads can't be skipped on the free plan"); return; } if(RADIO){ toast("Radio's live \u2014 no skipping"); return; } return _pt.apply(null,arguments); };
 let cur=-1, LRC=[], actx=null, bass=null, bsub=null, panner=null, lfoGain=null, wet=null, dry=null, conv=null, audio=null, stripOut=null, mixG=null, mainG=null, curMode=null, SYN=null, schedTimer=null, schedPos=0, prox=null, neg8d=null;
 let HASSTEMS=false, STEMELS=null, STEMG=null, WORDS=null, WORDSmap={}, switchLock=0;
 let QUEUE=[], qpos=-1, SHUFFLE=false, REPEAT="off", AUTOQ=false;
-let ADCUE=null, ADCOUNT=0;
+let ADCUE=null, ADCOUNT=0, ADNOW=false;
 try{ SHUFFLE=localStorage.getItem("rmix_shuffle")==="1"; REPEAT=localStorage.getItem("rmix_repeat")||"off"; AUTOQ=localStorage.getItem("rmix_autoq")==="1"; }catch(e){}
 function esc(s){ return String(s||"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]||c)); }
 const STEMLIST=[["lead","Lead vocals"],["backup","Backup vocals"],["drums","Drums"],["piano","Keys"],["bass","Bass"],["guitar","Guitar"],["other","Others"]];
@@ -1291,6 +1293,7 @@ async function audioUrl(i){
   return s.audio;
 }
 function openPlayer(i){
+  if(ADNOW){ toast("Ads can't be skipped on the free plan"); return; }
   if(i===cur && audio && audio.src){ renderQueue(); $("player").classList.add("on"); return; }
   RADIO=null;
   if(!QUEUE.includes(i)){ QUEUE.push(i); qpos=QUEUE.length-1; }
@@ -1300,6 +1303,7 @@ function openPlayer(i){
   playIndex(i);
 }
 function playInline(i,mode){
+  if(ADNOW){ toast("Ads can't be skipped on the free plan"); return; }
   RADIO=null;
   if(!STEMS_LIVE&&mode) mode="regular";
   if(!QUEUE.includes(i)){ QUEUE.push(i); qpos=QUEUE.length-1; }
@@ -1317,7 +1321,7 @@ async function playIndex(i,forced){
     else if(!navigator.onLine){ toast("You're offline. Only downloaded songs play without internet."); return; }
     else if(!(await canStream())) return;
   }
-  cur=i;
+  cur=i; ADNOW=false;
   $("art").src = s.cover;
   $("nowt").textContent = s.title; $("nowa").textContent = s.artist||"";
   requestAnimationFrame(()=>applyMarquee());
@@ -1353,7 +1357,7 @@ async function playIndex(i,forced){
   routeAudio(); applyMode();
   // start audio right away; lyrics, word timing and stems load in parallel so the song starts fast
   if(actx && actx.state==="suspended"){ try{ actx.resume(); }catch(e){} }
-  try{ if("mediaSession" in navigator){ navigator.mediaSession.metadata=new MediaMetadata({title:s.title||"",artist:s.artist||"",album:s.album||"",artwork:[{src:s.cover||"",sizes:"512x512",type:"image/jpeg"}]}); } }catch(e){}
+try{ if("mediaSession" in navigator){ const mm=new MediaMetadata({title:s.title||"",artist:(s.artist?s.artist+" \u00b7 RMIX":"RMIX"),album:s.album||"",artwork:[{src:s.cover||"",sizes:"512x512",type:"image/jpeg"}]}); navigator.mediaSession.metadata=mm; brandedArtwork(s.cover||"").then(a=>{ if(a&&a.length){ try{ mm.artwork=a; navigator.mediaSession.metadata=mm; }catch(e){} } }).catch(()=>{}); } }catch(e){}
   const mn=$("mini"); if(mn){ mn.classList.add("on"); $("miniart").src=s.cover||""; $("minit").textContent=s.title||""; $("minia").textContent=s.artist||""; }
   audio.play().then(()=>{ setPP("&#10074;&#10074;"); }).catch(()=>{});
   location.hash = "#play-"+s.slug;
@@ -1424,7 +1428,7 @@ function paint(){
   const now=document.querySelector("#lyr .ly.now");
   if(now) now.scrollIntoView({block:"center",behavior:"smooth"});
 }
-$("seek").onclick = e=>{ if(RADIO){ toast("It's live radio, no skipping ahead"); return; }
+$("seek").onclick = e=>{ if(RADIO){ toast("It's live radio, no skipping ahead"); return; } if(ADNOW){ toast("Ads can't be skipped on the free plan"); return; }
   if(!audio||!audio.duration) return;
   const r=e.currentTarget.getBoundingClientRect();
   audio.currentTime = (e.clientX-r.left)/r.width*audio.duration;
@@ -1450,7 +1454,7 @@ function closePlayer(){
 function addToQueue(i){ if(RADIO){ toast("Radio's playing, the queue is the station"); return; } if(i<0||QUEUE.includes(i)){ renderQueue(); return; } QUEUE.push(i); renderQueue(); }
 function removeFromQueue(idx){ if(RADIO){ toast("Radio's playing, the queue is the station"); return; } if(idx===qpos||idx<0||idx>=QUEUE.length) return; QUEUE.splice(idx,1); if(idx<qpos) qpos--; renderQueue(); }
 function clearQueue(){ if(RADIO){ toast("Radio's playing, the queue is the station"); return; } QUEUE = qpos>=0 ? [QUEUE[qpos]] : []; qpos = QUEUE.length?0:-1; renderQueue(); }
-function jumpTo(idx,radio){ if(idx<0||idx>=QUEUE.length) return; qpos=idx; if(!radio) RADIO=null; if(RADIO&&!QUEUE[idx]){ playAdSlot(idx); return; } playIndex(QUEUE[idx]); }
+function jumpTo(idx,radio){ if(ADNOW && !radio){ toast("Ads can't be skipped on the free plan"); return; } if(idx<0||idx>=QUEUE.length) return; qpos=idx; if(!radio) RADIO=null; if(RADIO&&!QUEUE[idx]){ playAdSlot(idx); return; } playIndex(QUEUE[idx]); }
 function toggleQueue(){ $("queuebox").classList.toggle("on"); renderQueue(); }
 function tShuffle(){ SHUFFLE=!SHUFFLE; $("tshuf").classList.toggle("onx",SHUFFLE); try{ localStorage.setItem("rmix_shuffle",SHUFFLE?"1":"0"); }catch(e){} }
 function tRepeat(){ REPEAT = REPEAT==="off"?"all":(REPEAT==="all"?"one":"off"); setRepeatUI(); try{ localStorage.setItem("rmix_repeat",REPEAT); }catch(e){} }
@@ -1575,7 +1579,7 @@ function makeAudio(){
   a.onpause = ()=>{ try{ if("mediaSession" in navigator) navigator.mediaSession.playbackState="paused"; }catch(e){} if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.pause();}catch(e){} }); if(RADIO && !PAYWALLED && document.visibilityState==="visible"){ setTimeout(()=>{ if(RADIO && !PAYWALLED && audio && audio.paused && document.visibilityState==="visible"){ try{ audio.play(); }catch(e){} } },400); } };
   a.onseeking = ()=>{ if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.currentTime=audio.currentTime;}catch(e){} }); };
   try{ if("mediaSession" in navigator){ navigator.mediaSession.setActionHandler("play",()=>{ if(audio && !PAYWALLED) audio.play(); }); navigator.mediaSession.setActionHandler("pause",()=>{ if(!RADIO) togglePlay(); }); navigator.mediaSession.setActionHandler("nexttrack",()=>{ nextTrack(); }); navigator.mediaSession.setActionHandler("previoustrack",()=>{ prevTrack(); });
-    try{ navigator.mediaSession.setActionHandler("seekbackward",()=>{ if(audio) audio.currentTime=Math.max(0,audio.currentTime-10); }); navigator.mediaSession.setActionHandler("seekforward",()=>{ if(audio) audio.currentTime=Math.min(audio.duration||1e9,audio.currentTime+10); }); navigator.mediaSession.setActionHandler("seekto",(d)=>{ if(audio&&d&&d.seekTime!=null){ try{ if(d.fastSeek&&audio.fastSeek){ audio.fastSeek(d.seekTime); } else { audio.currentTime=d.seekTime; } }catch(e){} } }); }catch(e){} } }catch(e){}
+    try{ navigator.mediaSession.setActionHandler("seekbackward",()=>{ if(ADNOW||RADIO) return; if(audio) audio.currentTime=Math.max(0,audio.currentTime-10); }); navigator.mediaSession.setActionHandler("seekforward",()=>{ if(ADNOW||RADIO) return; if(audio) audio.currentTime=Math.min(audio.duration||1e9,audio.currentTime+10); }); navigator.mediaSession.setActionHandler("seekto",(d)=>{ if(ADNOW||RADIO) return; if(audio&&d&&d.seekTime!=null){ try{ if(d.fastSeek&&audio.fastSeek){ audio.fastSeek(d.seekTime); } else { audio.currentTime=d.seekTime; } }catch(e){} } }); }catch(e){} } }catch(e){}
   return a;
 }
 function rebuildPlainAudio(){
