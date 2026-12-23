@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261223b: regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
-<meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
+<title>RMIX — Unlimited Music Streaming</title>
+<!-- rmix build 20261223d: regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ is $7.99/mo for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json">
@@ -530,7 +530,7 @@ function renderAcctPlan(){
 }
 const FREEHOURS=3;
 /* ---------- ads + plan entitlements ---------- */
-const ADS=[{id:"axx1",name:"Axx Express",dur:16.1},{id:"5a1",name:"5a Tactical",dur:13.9}];
+const ADS=[{id:"axx1",name:"Axx Express",dur:16.1},{id:"5a1",name:"5a Tactical",dur:13.9},{id:"rmix1",name:"RMIX+",dur:24.2},{id:"rmix2",name:"RMIX+",dur:24.8}];
 let ADIX=0;
 function nextAd(){ const a=ADS[ADIX%ADS.length]; ADIX++; return a; }
 function isPlus(){ try{ if(ME && ME.plan==="plus") return true; }catch(e){} try{ return localStorage.getItem("rmix_plan")==="plus"; }catch(e){ return false; } }
