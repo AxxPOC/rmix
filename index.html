@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
-<!-- rmix build 20261223l: settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261223m: settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ is $7.99/mo for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -1568,7 +1568,7 @@ document.addEventListener("visibilitychange", ()=>{
 function normMode(v){ return STEMS_LIVE?((v==="karaoke"||v==="cover"||v==="regular")?v:"regular"):"regular"; }
 function wantGraph(s){
   if(s && s.stems) return true;
-  if(BASSMODE>0 || window._e8d || (wet && wet.gain.value>0)) return true;
+  if(BASSMODE>0 || window._e8d || window._revOn) return true;
   return false;
 }
 function makeAudio(){
@@ -1720,19 +1720,21 @@ function impulse(sec, decay){
   return buf;
 }
 let BASSMODE=0;
-function setBass(mode){ BASSMODE=mode; $("tbass").classList.toggle("onx", mode===1); $("thbass").classList.toggle("onx", mode===2); $("txbass").classList.toggle("onx", mode===3); if(!bass) return; const G=[[0,0],[5,3],[9,6],[12,8]][mode]||[0,0]; bass.gain.value=G[0]; if(bsub) bsub.gain.value=G[1]; routeAudio(); }
+window._revOn=false;
+function fxGraph(){ if(!actx) setupAudio(); return !!actx; }
+function setBass(mode){ BASSMODE=mode; $("tbass").classList.toggle("onx", mode===1); $("thbass").classList.toggle("onx", mode===2); $("txbass").classList.toggle("onx", mode===3); if(BASSMODE>0 && !fxGraph()) return; if(bass){ const G=[[0,0],[5,3],[9,6],[12,8]][mode]||[0,0]; bass.gain.value=G[0]; if(bsub) bsub.gain.value=G[1]; } routeAudio(); }
 function tBass(){ setBass($("tbass").classList.contains("onx")?0:1); }
 function tHbass(){ setBass($("thbass").classList.contains("onx")?0:2); }
 function tXbass(){ setBass($("txbass").classList.contains("onx")?0:3); }
-function t8d(){ if(!actx||!lfoGain||!panner||!prox||!neg8d) return; const on=!window._e8d; window._e8d=on; const t=actx.currentTime;
+function t8d(){ if(!fxGraph()) return; if(!lfoGain||!panner||!prox||!neg8d) return; const on=!window._e8d; window._e8d=on; const t=actx.currentTime;
   lfoGain.gain.cancelScheduledValues(t); lfoGain.gain.setTargetAtTime(on?0.95:0,t,0.05);
   neg8d.gain.cancelScheduledValues(t); neg8d.gain.setTargetAtTime(on?-0.22:0,t,0.05);
   if(!on) panner.pan.setTargetAtTime(0,t,0.05);
   $("t8d").classList.toggle("onx", on); routeAudio(); }
 function tRev(){
-  if(!actx) setupAudio();
-  if(!actx||!wet||!dry) return;
-  const on = !(wet.gain.value>0);
+  if(!fxGraph()) return;
+  if(!wet||!dry) return;
+  const on = !window._revOn; window._revOn=on;
   const t = actx.currentTime;
   wet.gain.cancelScheduledValues(t); wet.gain.setTargetAtTime(on?0.35:0, t, 0.05);
   dry.gain.cancelScheduledValues(t); dry.gain.setTargetAtTime(on?0.8:1, t, 0.05);
