@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — YouTube link to karaoke</title>
-<!-- rmix build 20261223a: discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261223b: regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Paste a YouTube link and sing along: RMIX makes the karaoke version with synced lyrics, vocals-off or an instrumental cover of the same song.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -1395,7 +1395,7 @@ function routeAudio(){
   }
   if(window._routedFx) return;
   try{ window._msrc.disconnect(); }catch(e){}
-  try{ window._msrc.connect(mainG); if(window._split) window._msrc.connect(window._split); }catch(e){}
+  try{ if(STEMELS) window._msrc.connect(mainG); if(window._split) window._msrc.connect(window._split); }catch(e){}
   window._routedFx=true;
   try{ if(!STEMELS && mainG && mainG.gain.value!==1){ mainG.gain.cancelScheduledValues(actx.currentTime); mainG.gain.setTargetAtTime(1,actx.currentTime,0.1); } }catch(e){}
 }
@@ -1454,7 +1454,7 @@ function setupAudio(){
   stripOut.connect(merge,0,0); stripOut.connect(merge,0,1);
   mixG = actx.createGain(); mixG.gain.value=1;
   const master = actx.createGain();
-  mainG = actx.createGain(); mainG.gain.value=1;
+  mainG = actx.createGain(); mainG.gain.value=1; mainG.connect(mixG);
   merge.connect(mixG);
   mixG.connect(bsub); bsub.connect(bass);
   prox = actx.createGain(); prox.gain.value=1;
@@ -1500,6 +1500,7 @@ function ensureStems(){
   });
   STEMG={instrumental:0,lead:0,backup:0,drums:0,piano:0,bass:0,guitar:0,other:0};
   stemSyncAll();
+  try{ if(window._msrc && window._msrcEl===audio) window._msrc.connect(mainG); }catch(e){}
 }
 function applyStemGains(){
   if(!STEMELS||!STEMG||!actx) return;
