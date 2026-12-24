@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
-<!-- rmix build 20261224c full-size player K button toggles karaoke on the playing song and says when a song has no karaoke yet; karaoke K badges back in discover and library for songs whose karaoke is ready; live catalog watcher (discover, library, radio and search pick up new songs and metadata edits within a few seconds of landing, no app reload needed);  settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261224d karaoke K button self-heals: rechecks the song's karaoke flag from the server when the phone's list is stale, starts the audio graph and attaches the already-playing song so vocals can be muted mid-song, retries a failed karaoke download once before falling back, full-size player K button toggles karaoke on the playing song and says when a song has no karaoke yet; karaoke K badges back in discover and library for songs whose karaoke is ready; live catalog watcher (discover, library, radio and search pick up new songs and metadata edits within a few seconds of landing, no app reload needed);  settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ starts with a 30-day free trial, then $7.99/mo for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -1709,6 +1709,7 @@ function ensureStems(){
     }
     tail.connect(mixG);
     el.onerror=()=>{ if(name==="drums"||name==="instrumental"){
+      if(!el._r){ el._r=1; setTimeout(()=>{ try{ el.removeAttribute("src"); el.load(); if(STEMG&&STEMG[name]>0) loadStem(name); }catch(e){} },1500); return; }
       if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.pause();}catch(e){} });
       HASSTEMS=false; STEMELS=null; STEMG=null;
       curMode="regular";
@@ -1759,14 +1760,19 @@ function stemSyncAll(){
 }
 function specMode(){ let dm=null; try{ dm=localStorage.getItem("rmixDefMode"); }catch(e){} return dm==="cover"?"cover":"karaoke"; }
 function kbtnState(){ const b=$("kbtn"); if(!b) return; b.classList.toggle("onx", curMode==="karaoke"); }
-function toggleKaraoke(){
+async function toggleKaraoke(){
   if(ADNOW){ toast("Ads can't be skipped on the free plan"); return; }
   if(!audio||!audio.src){ toast("Play a song first, then tap K for karaoke"); return; }
   const s=window.LIB[cur]; if(!s) return;
-  if(!s.stems){ toast("No karaoke yet for this song"); return; }
+  if(!s.stems){
+    try{ const f=await (await fetch(API+"/songs?slug="+encodeURIComponent(s.slug))).json(); if(f&&f.slug&&f.stems) s.stems=true; }catch(e){}
+    if(!s.stems){ toast("No karaoke yet for this song"); return; }
+  }
   if(curMode==="karaoke"){ setMode("regular"); kbtnState(); return; }
-  if(!STEMELS){ ensureStems(); }
-  if(!HASSTEMS){ toast("Karaoke didn't load for this one, try again in a few seconds"); return; }
+  if(!HASSTEMS) HASSTEMS=true;
+  if(!actx){ setupAudio(); routeAudio(); }
+  if(!STEMELS) ensureStems();
+  if(!STEMELS){ toast("Karaoke didn't load for this one, try again in a few seconds"); return; }
   setMode("karaoke"); kbtnState();
 }
 function pmodeLabel(){ const b=$("pmodebtn"); if(!b) return; const sm=specMode(); b.textContent = sm==="cover"?"Cover":"Karaoke"; b.classList.toggle("onx", STEMS_LIVE&&HASSTEMS&&curMode!=="regular"&&curMode!=="none"); }
