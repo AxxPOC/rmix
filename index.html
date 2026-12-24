@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
-<!-- rmix build 20261224h karaoke survives reloads: the karaoke on/off state is saved per song, so a page reload or replaying the same song comes back in karaoke instead of restarting with vocals, KARAOKE badge on the player shows the state, double-tap guard on the K button, karaoke single-file swap, iOS-safe: K pauses the player, loads the pre-mixed instrumental file (same song, vocals removed), waits until it is playable, then resumes at the same spot; turning K off resumes the original song file the same way, no file swap while the player is running, karaoke-at-start loads the instrumental directly, player mode toggle uses the same swap; karaoke diag recorder: when K is tapped the phone reports its exact audio state to the server so a stuck device can be diagnosed for real; karaoke K button self-heals: rechecks the song's karaoke flag from the server when the phone's list is stale, starts the audio graph and attaches the already-playing song so vocals can be muted mid-song, retries a failed karaoke download once before falling back, full-size player K button toggles karaoke on the playing song and says when a song has no karaoke yet; karaoke K badges back in discover and library for songs whose karaoke is ready; live catalog watcher (discover, library, radio and search pick up new songs and metadata edits within a few seconds of landing, no app reload needed);  settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261224i karaoke survives reloads: the karaoke on/off state is saved per song, so a page reload or replaying the same song comes back in karaoke instead of restarting with vocals, KARAOKE badge on the player shows the state, double-tap guard on the K button, mid-song K tap no longer restarts the song (restore waits until the swapped file is actually seekable and retries, and an in-flight swap blocks a second tap), karaoke single-file swap, iOS-safe: K pauses the player, loads the pre-mixed instrumental file (same song, vocals removed), waits until it is playable, then resumes at the same spot; turning K off resumes the original song file the same way, no file swap while the player is running, karaoke-at-start loads the instrumental directly, player mode toggle uses the same swap; karaoke diag recorder: when K is tapped the phone reports its exact audio state to the server so a stuck device can be diagnosed for real; karaoke K button self-heals: rechecks the song's karaoke flag from the server when the phone's list is stale, starts the audio graph and attaches the already-playing song so vocals can be muted mid-song, retries a failed karaoke download once before falling back, full-size player K button toggles karaoke on the playing song and says when a song has no karaoke yet; karaoke K badges back in discover and library for songs whose karaoke is ready; live catalog watcher (discover, library, radio and search pick up new songs and metadata edits within a few seconds of landing, no app reload needed);  settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ starts with a 30-day free trial, then $7.99/mo or $79.99/yr for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -1777,13 +1777,15 @@ function rmixDiag(branch){
     if(STEMELS){ for(const k in STEMELS){ const e=STEMELS[k].el; stems[k]={src:e.getAttribute("src")?1:0,p:e.paused?1:0,r:e.readyState,t:Math.round(e.currentTime*10)/10}; } }
     let spk=null;
     try{ if(window._specA){ const arr=new Uint8Array(window._specA.frequencyBinCount); window._specA.getByteFrequencyData(arr); const n=arr.length; const b=Math.max(1,Math.floor(n*0.016)), m1=Math.floor(n*0.02), m2=Math.floor(n*0.14); let lo=0,md=0,hi=0; for(let i=0;i<b;i++)lo+=arr[i]; for(let i=m1;i<m2;i++)md+=arr[i]; for(let i=m2;i<n;i++)hi+=arr[i]; spk={lo:Math.round(lo/b),md:Math.round(md/Math.max(1,m2-m1)),hi:Math.round(hi/(n-m2))}; } }catch(e){}
-    fetch(API+"/diag",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({b:branch,slug:s?s.slug:"",mode:curMode,hs:HASSTEMS?1:0,g:STEMG||null,st:stems,mg:mainG?+mainG.gain.value.toFixed(2):null,ax:actx?actx.state:"none",src:(audio&&audio.currentSrc)?audio.currentSrc.slice(-40):"",rs:audio?audio.readyState:null,pd:audio?(audio.paused?1:0):null,ct:audio?Math.round(audio.currentTime*10)/10:null,sp:spk,v:"20261224h"})}).catch(function(){});
+    fetch(API+"/diag",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({b:branch,slug:s?s.slug:"",mode:curMode,hs:HASSTEMS?1:0,g:STEMG||null,st:stems,mg:mainG?+mainG.gain.value.toFixed(2):null,ax:actx?actx.state:"none",src:(audio&&audio.currentSrc)?audio.currentSrc.slice(-40):"",rs:audio?audio.readyState:null,pd:audio?(audio.paused?1:0):null,ct:audio?Math.round(audio.currentTime*10)/10:null,sp:spk,v:"20261224i"})}).catch(function(){});
   }catch(e){}
 }
 function karaokeUrl(s){ return API+"/stem?slug="+encodeURIComponent(s.slug)+"&stem=instrumental&v=kb24h"; }
-let KSWAP=null, kTapLock=0;
+let KSWAP=null, kTapLock=0, kSwapBusy=false;
 async function swapKaraoke(on){
   const s=window.LIB[cur]; if(!s||!audio||!audio.src) return false;
+  if(kSwapBusy) return false;
+  kSwapBusy=true;
   const t=audio.currentTime, paused=audio.paused, prev=KSWAP;
   const tgt = on ? karaokeUrl(s) : (prev&&prev.main ? prev.main : await audioUrl(cur));
   if(on) KSWAP = {main: (prev&&prev.main&&!prev.kar)?prev.main:audio.src};
@@ -1792,17 +1794,31 @@ async function swapKaraoke(on){
   try{ audio.pause(); }catch(e){}
   audio.src = tgt;
   try{ audio.load(); }catch(e){}
-  let swdone=false;
-  const back = () => { if(swdone) return; swdone=true; try{ if(t>0.2) audio.currentTime=t; }catch(e){} if(!paused) audio.play().catch(()=>{}); };
+  let swdone=false, ktries=0;
+  const back = () => {
+    if(swdone) return;
+    let placed=true;
+    if(t>0.2){
+      try{
+        const sk=audio.seekable;
+        const canSeek=!!(sk&&sk.length>0&&sk.end(sk.length-1)>=Math.max(t-0.3,0));
+        if(canSeek && Math.abs(audio.currentTime-t)>0.3) audio.currentTime=t;
+        placed=canSeek && Math.abs(audio.currentTime-t)<=0.6;
+      }catch(e){ placed=false; }
+    }
+    ktries++;
+    if(placed || ktries>150){ swdone=true; kSwapBusy=false; if(!paused) audio.play().catch(()=>{}); return; }
+    setTimeout(back,100);
+  };
   audio.addEventListener("loadedmetadata", back, {once:true});
   audio.addEventListener("canplay", back, {once:true});
   setTimeout(back, 8000);
   if(on){
     audio.onerror = function(){
       if(curMode!=="karaoke") return;
-      curMode="regular"; kbtnState(); audio.onerror=null;
+      curMode="regular"; kbtnState(); audio.onerror=null; kSwapBusy=false;
       const m=(KSWAP&&KSWAP.main)||""; KSWAP=null;
-      if(m){ audio.src=m; try{ audio.currentTime=t; }catch(e){} if(!paused) audio.play().catch(()=>{}); }
+      if(m){ audio.src=m; try{ if(t>0.2) audio.currentTime=t; }catch(e){} if(!paused) audio.play().catch(()=>{}); }
       rmixDiag("swapfail"); toast("Karaoke file didn't load, playing the song normally");
     };
   } else { audio.onerror = null; }
