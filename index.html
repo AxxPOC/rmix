@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
-<!-- rmix build 20261224i karaoke survives reloads: the karaoke on/off state is saved per song, so a page reload or replaying the same song comes back in karaoke instead of restarting with vocals, KARAOKE badge on the player shows the state, double-tap guard on the K button, mid-song K tap no longer restarts the song (restore waits until the swapped file is actually seekable and retries, and an in-flight swap blocks a second tap), karaoke single-file swap, iOS-safe: K pauses the player, loads the pre-mixed instrumental file (same song, vocals removed), waits until it is playable, then resumes at the same spot; turning K off resumes the original song file the same way, no file swap while the player is running, karaoke-at-start loads the instrumental directly, player mode toggle uses the same swap; karaoke diag recorder: when K is tapped the phone reports its exact audio state to the server so a stuck device can be diagnosed for real; karaoke K button self-heals: rechecks the song's karaoke flag from the server when the phone's list is stale, starts the audio graph and attaches the already-playing song so vocals can be muted mid-song, retries a failed karaoke download once before falling back, full-size player K button toggles karaoke on the playing song and says when a song has no karaoke yet; karaoke K badges back in discover and library for songs whose karaoke is ready; live catalog watcher (discover, library, radio and search pick up new songs and metadata edits within a few seconds of landing, no app reload needed);  settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261224j karaoke survives reloads: the karaoke on/off state is saved per song, so a page reload or replaying the same song comes back in karaoke instead of restarting with vocals, KARAOKE badge on the player shows the state, double-tap guard on the K button, mid-song K tap no longer restarts the song (restore waits until the swapped file is actually seekable and retries, and an in-flight swap blocks a second tap), karaoke single-file swap, iOS-safe: K pauses the player, loads the pre-mixed instrumental file (same song, vocals removed), waits until it is playable, then resumes at the same spot; turning K off resumes the original song file the same way, no file swap while the player is running, karaoke-at-start loads the instrumental directly, player mode toggle uses the same swap; first open reads the live library before painting, so discover, search, genre counts, K badges and radio stations are correct the moment the app opens (static snapshot only a fallback when the server can't be reached), karaoke diag recorder: when K is tapped the phone reports its exact audio state to the server so a stuck device can be diagnosed for real; karaoke K button self-heals: rechecks the song's karaoke flag from the server when the phone's list is stale, starts the audio graph and attaches the already-playing song so vocals can be muted mid-song, retries a failed karaoke download once before falling back, full-size player K button toggles karaoke on the playing song and says when a song has no karaoke yet; karaoke K badges back in discover and library for songs whose karaoke is ready; live catalog watcher (discover, library, radio and search pick up new songs and metadata edits within a few seconds of landing, no app reload needed);  settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ starts with a 30-day free trial, then $7.99/mo or $79.99/yr for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -1107,29 +1107,43 @@ function startCatalogWatch(){
   catPoll();
 }
 async function loadLibrary(){
-  let songs=[];
-  try{ const r=await fetch("library.json",{cache:"no-store"}); const j=await r.json(); if(j&&j.songs) songs=j.songs.slice(); }catch(e){}
-  if(!songs.length){ try{ const c=JSON.parse(localStorage.getItem("rmix_lib")||"null"); if(c&&c.length) songs=c; }catch(e){} }
-  window.LIB = songs;
-  renderGrid(); renderCollections(); renderRadio(); loadMyLib();
+  let songs=[], live=false;
   try{
     const r=await fetch(API+"/songs",{cache:"no-store"});
     const j=await r.json();
-    (j||[]).forEach(s=>{
-      const ex=songs.find(x=>x.slug===s.slug);
-      if(!ex){ songs.push({slug:s.slug,title:s.title,artist:s.artist,cover:s.cover,duration:s.duration,mode:s.mode,album:s.album,status:s.status,ts:s.ts,genre:s.genre,explicit:s.explicit,hasLrc:!!s.hasLrc,hasPlain:!!s.hasPlain,stems:!!s.stems,audio:s.audio,kv:true}); }
-      else { if(s.stems) ex.stems=1;
-        if(s.genre) ex.genre=s.genre;
-        if(s.explicit!==undefined && s.explicit!==null) ex.explicit=s.explicit;
-        if(s.album && !ex.album) ex.album=s.album;
-        if(s.mode) ex.mode=s.mode;
-        if(s.cover) ex.cover=s.cover;
-      }
-    });
-    window.LIB = songs;
-    try{ localStorage.setItem("rmix_lib", JSON.stringify(songs)); }catch(e){}
-    renderGrid(); renderCollections(); renderRadio(); loadMyLib();
+    if(Array.isArray(j) && j.length){
+      songs=j.map(s=>({slug:s.slug,title:s.title,artist:s.artist,cover:s.cover,duration:s.duration,mode:s.mode,album:s.album,status:s.status,ts:s.ts,genre:s.genre,explicit:s.explicit,hasLrc:!!s.hasLrc,hasPlain:!!s.hasPlain,stems:!!s.stems,audio:s.audio,kv:true}));
+      live=true;
+    }
   }catch(e){}
+  if(!live){
+    try{ const r=await fetch("library.json",{cache:"no-store"}); const j=await r.json(); if(j&&j.songs) songs=j.songs.slice(); }catch(e){}
+    if(!songs.length){ try{ const c=JSON.parse(localStorage.getItem("rmix_lib")||"null"); if(c&&c.length) songs=c; }catch(e){} }
+  }
+  window.LIB = songs;
+  renderGrid(); renderCollections(); renderRadio(); loadMyLib();
+  if(live){
+    try{ localStorage.setItem("rmix_lib", JSON.stringify(songs)); }catch(e){}
+  } else {
+    try{
+      const r=await fetch(API+"/songs",{cache:"no-store"});
+      const j=await r.json();
+      (j||[]).forEach(s=>{
+        const ex=songs.find(x=>x.slug===s.slug);
+        if(!ex){ songs.push({slug:s.slug,title:s.title,artist:s.artist,cover:s.cover,duration:s.duration,mode:s.mode,album:s.album,status:s.status,ts:s.ts,genre:s.genre,explicit:s.explicit,hasLrc:!!s.hasLrc,hasPlain:!!s.hasPlain,stems:!!s.stems,audio:s.audio,kv:true}); }
+        else { if(s.stems) ex.stems=1;
+          if(s.genre) ex.genre=s.genre;
+          if(s.explicit!==undefined && s.explicit!==null) ex.explicit=s.explicit;
+          if(s.album && !ex.album) ex.album=s.album;
+          if(s.mode) ex.mode=s.mode;
+          if(s.cover) ex.cover=s.cover;
+        }
+      });
+      window.LIB = songs;
+      try{ localStorage.setItem("rmix_lib", JSON.stringify(songs)); }catch(e){}
+      renderGrid(); renderCollections(); renderRadio(); loadMyLib();
+    }catch(e){}
+  }
 }
 async function loadMyLib(){
   const box=$("mygrid"); if(!box) return;
