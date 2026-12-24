@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
-<!-- rmix build 20261224b full-size player K button toggles karaoke on the playing song and says when a song has no karaoke yet; karaoke K badges back in discover and library for songs whose karaoke is ready; live catalog watcher (discover, library, radio and search pick up new songs and metadata edits within a few seconds of landing, no app reload needed);  settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261224c full-size player K button toggles karaoke on the playing song and says when a song has no karaoke yet; karaoke K badges back in discover and library for songs whose karaoke is ready; live catalog watcher (discover, library, radio and search pick up new songs and metadata edits within a few seconds of landing, no app reload needed);  settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ starts with a 30-day free trial, then $7.99/mo for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -1686,13 +1686,19 @@ function setupAudio(){
   master.connect(comp); comp.connect(air); air.connect(mk); mk.connect(actx.destination);
   window._split=split;
 }
+function loadStem(k){
+  const st=STEMELS&&STEMELS[k]; if(!st||st.el.getAttribute("src")) return;
+  const s=window.LIB[cur]; if(!s) return;
+  st.el.preload="auto";
+  st.el.src=API+"/stem?slug="+s.slug+"&stem="+k+"&v=kb24";
+  try{ st.el.load(); }catch(e){}
+}
 function ensureStems(){
   if(STEMELS || !actx) return;
   const s=window.LIB[cur]; if(!s) return;
   STEMELS={};
   ["instrumental","drums","piano","bass","guitar","other","lead","backup"].forEach(name=>{
-    const el=new Audio(); el.preload="auto"; el.crossOrigin="anonymous";
-    el.src=API+"/stem?slug="+s.slug+"&stem="+name+"&v=kb24";
+    const el=new Audio(); el.preload="none"; el.crossOrigin="anonymous";
     const g=actx.createGain(); g.gain.value=0;
     try{ const sr=actx.createMediaElementSource(el); sr.connect(g); }catch(e){ }
     let tail=g;
@@ -1744,6 +1750,7 @@ function stemSyncAll(){
   for(const k in STEMELS){
     const st=STEMELS[k];
     if(STEMG && !(STEMG[k]>0)){ if(!st.el.paused) try{ st.el.pause(); }catch(e){} continue; }
+    if(!st.el.getAttribute("src")) loadStem(k);
     const sy=()=>{ try{ st.el.currentTime=audio.currentTime; }catch(e){} };
     if(st.el.readyState<3){ try{ st.el.addEventListener("canplay", sy, {once:true}); }catch(e){} } else sy();
     if(audio.paused){ if(!st.el.paused) try{ st.el.pause(); }catch(e){} }
