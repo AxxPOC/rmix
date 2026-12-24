@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
 <!-- rmix build 20261223r full-size player K button toggles karaoke on the playing song and says when a song has no karaoke yet; karaoke K badges back in discover and library for songs whose karaoke is ready; live catalog watcher (discover, library, radio and search pick up new songs and metadata edits within a few seconds of landing, no app reload needed);  settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular),  regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, sound-safe audio routing (plain native element when no effects are in use) -->
-<meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ is $7.99/mo for ad-free unlimited streaming.">
+<meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ starts with a 30-day free trial, then $7.99/mo for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json">
@@ -481,7 +481,7 @@ $("golock2").onclick=()=>showTab("acct");
 let PAYWALLED=false, METER={open:0,pending:0};
 async function canStream(mode){
   PAYWALLED=false;
-  if(!RMTOK){ showTab("acct"); lmsg("Sign in to listen. Radio is always free, and free accounts stream 3 hours of on-demand music a month. RMIX+ is $7.99/mo for unlimited, ad-free listening with background play and offline downloads.", true); return false; }
+  if(!RMTOK){ showTab("acct"); lmsg("Sign in to listen. Radio is always free, and free accounts stream 3 hours of on-demand music a month. RMIX+ starts with 30 days free, then $7.99/mo for unlimited, ad-free listening with background play and offline downloads.", true); return false; }
   if(mode==="radio"||mode==="dl") return true;
   try{
     const j=await authFetch("/api/auth/me");
@@ -496,7 +496,7 @@ function paywallShow(stopNow){
   }
   METER.open=0; METER.pending=0; PAYWALLED=true;
   showTab("acct");
-  lmsg("You're out of free on-demand streaming this month. RMIX+ is $7.99/mo for unlimited, ad-free listening with background play and offline downloads.", true);
+  lmsg("You're out of free on-demand streaming this month. RMIX+ starts with 30 days free, then $7.99/mo for unlimited, ad-free listening with background play and offline downloads.", true);
 }
 async function meterPost(sec){
   if(!RMTOK) return;
@@ -536,13 +536,13 @@ function renderAcctPlan(){
   } else {
     const left=Math.max(0, Number(ME.left!=null?ME.left:FREEHOURS*3600));
     p.innerHTML='<div class="note" style="margin-top:4px"><b>Free plan</b> \u2014 radio is always free (with ads). On-demand: 3 hours a month, about '+fmtLeft(left)+' left this month.</div>'
-      +'<div class="lrow" style="margin-top:8px"><button id="upbtn">Get RMIX+ \u2014 $7.99/mo</button></div><div class="msg" id="upnote" style="display:none"></div>';
+      +'<div class="lrow" style="margin-top:8px"><button id="upbtn">Get RMIX+ \u2014 30 days free, then $7.99/mo</button></div><div class="msg" id="upnote" style="display:none"></div>';
     const b=$("upbtn"); if(b) b.onclick=doUpgrade;
   }
 }
 const FREEHOURS=3;
 /* ---------- ads + plan entitlements ---------- */
-const ADS=[{id:"axx1",name:"Axx Express",dur:16.1},{id:"5a1",name:"5a Tactical",dur:13.9},{id:"rmix1",name:"RMIX+",dur:24.2},{id:"rmix2",name:"RMIX+",dur:24.8}];
+const ADS=[{id:"axx1",name:"Axx Express",dur:16.1},{id:"5a1",name:"5a Tactical",dur:13.9},{id:"rmix1",name:"RMIX+",dur:24.2},{id:"rmix2",name:"RMIX+",dur:24.8},{id:"rmix3",name:"RMIX+",dur:18.1}];
 let ADIX=0;
 function nextAd(){ const a=ADS[ADIX%ADS.length]; ADIX++; return a; }
 function isPlus(){ try{ if(ME && ME.plan==="plus") return true; }catch(e){} try{ return localStorage.getItem("rmix_plan")==="plus"; }catch(e){ return false; } }
