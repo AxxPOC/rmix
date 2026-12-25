@@ -842,7 +842,7 @@ function renderGrid(){
   const songs=play.concat(cook);
   g.innerHTML="";
   $("empty").style.display = songs.length ? "none" : "block";
-  if(!songs.length) $("empty").textContent = ((window.LIB||[]).length && DQ) ? "Nothing matches that yet." : "Nothing here yet. Songs you add will show up in Discover.";
+  if(!songs.length) $("empty").textContent = ((window.LIB||[]).length && DQ) ? "Nothing matches that yet." : (window.LIBLOADED ? "Nothing here yet. Songs you add will show up in Discover." : "Loading your library\u2026");
   songs.forEach(s=>g.appendChild(rowFor(s)));
   requestAnimationFrame(()=>applyMarquee(g));
 }
@@ -1121,6 +1121,7 @@ async function loadLibrary(){
     if(!songs.length){ try{ const c=JSON.parse(localStorage.getItem("rmix_lib")||"null"); if(c&&c.length) songs=c; }catch(e){} }
   }
   window.LIB = songs;
+  window.LIBLOADED = true;
   renderGrid(); renderCollections(); renderRadio(); loadMyLib();
   if(live){
     try{ localStorage.setItem("rmix_lib", JSON.stringify(songs)); }catch(e){}
@@ -1988,6 +1989,7 @@ async function refreshApp(checkOnly){
 }
 refreshApp(true);
 
+try{ const c0=JSON.parse(localStorage.getItem("rmix_lib")||"null"); if(c0&&c0.length&&!window.LIBLOADED){ window.LIB=c0; renderGrid(); renderCollections(); renderRadio(); } }catch(e){}
 loadLibrary();
 startCatalogWatch();
 setRepeatUI();
