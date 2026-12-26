@@ -1635,13 +1635,28 @@ function autoQueue(){
 /* crossfade: overlaps the next song into the last seconds of the current one
    (plain playback only: karaoke, stems, fx, radio and ads keep the normal path) */
 function xfEff(){ let v=XFO; if(AUTOMIX) v=Math.max(v,4); if(v>12) v=12; return v; }
+/* the platform has to actually honor element volume for a fade to exist:
+   iOS/iPadOS Safari ignores audio.volume (read-only output), so there we keep
+   the normal clean hand-off instead of an overlap we cannot fade */
+let VOLSTATE=null;
+function volOK(){
+  if(VOLSTATE!==null) return VOLSTATE;
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(ios){ VOLSTATE=false; return false; }
+  try{
+    const v0=audio.volume; audio.volume=0.97;
+    VOLSTATE=Math.abs(audio.volume-0.97)<0.02;
+    audio.volume=v0;
+  }catch(e){ VOLSTATE=false; }
+  return VOLSTATE;
+}
 function xfOk(){
   return (XFO>0||AUTOMIX) && !RADIO && !ADNOW && ADCUE==null && audio && audio.src
     && !audio.paused && audio.duration && isFinite(audio.duration)
     && !KSWAP && !STEMELS && !HASSTEMS
     && !(window._e8d||window._revOn||BASSMODE>0)
     && window.LIB[cur] && !window.LIB[cur].stems
-    && REPEAT!=="one";
+    && REPEAT!=="one" && volOK();
 }
 function xfPick(){
   let n;
@@ -1649,10 +1664,11 @@ function xfPick(){
   else n=qpos+1;
   if(n>=QUEUE.length){
     if(REPEAT==="all") n=0;
-    else if(AUTOQ){ if(autoQueue()>0) n=qpos+1; else return -1; }
+    else if(AUTOQ||AUTOMIX){ if(autoQueue()>0) n=qpos+1; else return -1; }
     else return -1;
   }
   if(QUEUE[n]==null) return -1;
+  if(window.LIB[QUEUE[n]] && window.LIB[QUEUE[n]].stems) return -1;
   if(!isPlus() && (ADCOUNT+1)%3===0) return -1;
   return n;
 }
@@ -1670,18 +1686,23 @@ function xfStart(n){
     if(!u || !xfOk()) return;
     const b=makeAudio();
     b.volume=0; b.src=u;
-    XF={b:b,n:n,iv:0};
+    XF={b:b,n:n,iv:0,t0:Date.now()};
     const XFV=xfEff();
+    try{ const pp=b.play(); if(pp&&pp.catch) pp.catch(()=>{ if(XF&&XF.b===b) xfCancel(true); }); }catch(e){ if(XF&&XF.b===b) xfCancel(true); }
     XF.iv=setInterval(()=>{
       if(!XF) return;
-      if(audio.paused || XF.b.paused){ xfCancel(true); paint(); return; }
+      const b2=XF.b;
+      if(!audio || audio.paused || b2.paused){ xfCancel(true); paint(); return; }
+      const playing=b2.readyState>=2 && b2.currentTime>0;
+      if(!playing && Date.now()-XF.t0>2500){ xfCancel(true); paint(); return; }
       const d=audio.duration, rem=d-(audio.currentTime||0);
       if(rem>XFV+0.5){ xfCancel(true); paint(); return; }
       let f=1-(rem/XFV); if(f<0)f=0; if(f>1)f=1;
-      try{ XF.b.volume=f; audio.volume=1-f; }catch(e){}
-      if(f>=0.995 || rem<=0.08){ xfPromote(); }
+      if(playing){
+        try{ b2.volume=f; audio.volume=Math.max(1-f,0.15); }catch(e){}
+        if(f>=0.995 || rem<=0.08){ xfPromote(); }
+      }
     },120);
-    try{ XF.b.play().catch(()=>{}); }catch(e){}
   }).catch(()=>{});
 }
 function xfPromote(){
@@ -1690,6 +1711,8 @@ function xfPromote(){
   const old=audio;
   try{ old.onended=null; old.onpause=null; old.onplay=null; old.ontimeupdate=null; old.onseeking=null; old.pause(); old.removeAttribute("src"); old.load(); }catch(e){}
   audio=b;
+  try{ audio.volume=1; }catch(e){}
+  if(!isPlus()) ADCOUNT++;
   cur=QUEUE[n]; qpos=n; ADNOW=false; renderQueue();
   const s=window.LIB[cur];
   logListen(s);
