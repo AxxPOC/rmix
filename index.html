@@ -1611,8 +1611,8 @@ function tAuto(){ AUTOQ=!AUTOQ; renderQueue(); try{ localStorage.setItem("rmix_a
 function autoQueue(){
   const cs = window.LIB[QUEUE[qpos]];
   const inQ = new Set(QUEUE);
-  let pool = window.LIB.map((s,j)=>j).filter(j=>j!==QUEUE[qpos] && !inQ.has(j));
-  if(!pool.length) pool = window.LIB.map((s,j)=>j).filter(j=>j!==QUEUE[qpos]);
+  let pool = window.LIB.map((s,j)=>j).filter(j=>j!==QUEUE[qpos] && !inQ.has(j) && window.LIB[j] && window.LIB[j].audio);
+  if(!pool.length) pool = window.LIB.map((s,j)=>j).filter(j=>j!==QUEUE[qpos] && !inQ.has(j));
   if(!pool.length) return 0;
   const bpmOf = s=>{ const b=parseFloat(s&&s.bpm); return isFinite(b)?b:null; };
   const cb = bpmOf(cs);
@@ -1830,11 +1830,19 @@ function wantGraph(s){
   if(BASSMODE>0 || window._e8d || window._revOn) return true;
   return false;
 }
+function plainAudioErr(a){
+  if(!a || a!==audio || RADIO || ADNOW) return;
+  window._SKIPN=(window._SKIPN||0)+1;
+  if(window._SKIPN>2){ window._SKIPN=0; toast("Several songs aren't ready yet, stopped there"); paint(); return; }
+  toast("That song isn't ready yet, skipping it");
+  nextTrack(true);
+}
 function makeAudio(){
   const a = new Audio(); a.preload="auto"; a.crossOrigin="anonymous";
   a.ontimeupdate = ()=>{ paint(); xfTick(); };
   a.onended = ()=>{ nextTrack(true); };
-  a.onplay = ()=>{ stemSyncAll(); try{ if("mediaSession" in navigator) navigator.mediaSession.playbackState="playing"; }catch(e){} };
+  a.onerror = ()=>{ plainAudioErr(a); };
+  a.onplay = ()=>{ stemSyncAll(); window._SKIPN=0; try{ if("mediaSession" in navigator) navigator.mediaSession.playbackState="playing"; }catch(e){} };
   a.onpause = ()=>{ try{ if("mediaSession" in navigator) navigator.mediaSession.playbackState="paused"; }catch(e){} if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.pause();}catch(e){} }); if(RADIO && !PAYWALLED && document.visibilityState==="visible"){ setTimeout(()=>{ if(RADIO && !PAYWALLED && audio && audio.paused && document.visibilityState==="visible"){ try{ audio.play(); }catch(e){} } },400); } };
   a.onseeking = ()=>{ if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.currentTime=audio.currentTime;}catch(e){} }); };
   try{ if("mediaSession" in navigator){ navigator.mediaSession.setActionHandler("play",()=>{ if(audio && !PAYWALLED) audio.play(); }); navigator.mediaSession.setActionHandler("pause",()=>{ if(!RADIO) togglePlay(); }); navigator.mediaSession.setActionHandler("nexttrack",()=>{ nextTrack(); }); navigator.mediaSession.setActionHandler("previoustrack",()=>{ prevTrack(); });
@@ -2018,7 +2026,7 @@ async function swapKaraoke(on){
       if(m){ audio.src=m; try{ if(t>0.2) audio.currentTime=t; }catch(e){} if(!paused) audio.play().catch(()=>{}); }
       rmixDiag("swapfail"); toast("Karaoke file didn't load, playing the song normally");
     };
-  } else { audio.onerror = null; }
+  } else { audio.onerror = function(){ plainAudioErr(audio); }; }
   rmixDiag(on?"swap":"restore");
   return true;
 }
