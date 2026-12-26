@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RMIX — Unlimited Music Streaming</title>
-<!-- rmix build 20261224j karaoke survives reloads: the karaoke on/off state is saved per song, so a page reload or replaying the same song comes back in karaoke instead of restarting with vocals, KARAOKE badge on the player shows the state, double-tap guard on the K button, mid-song K tap no longer restarts the song (restore waits until the swapped file is actually seekable and retries, and an in-flight swap blocks a second tap), karaoke single-file swap, iOS-safe: K pauses the player, loads the pre-mixed instrumental file (same song, vocals removed), waits until it is playable, then resumes at the same spot; turning K off resumes the original song file the same way, no file swap while the player is running, karaoke-at-start loads the instrumental directly, player mode toggle uses the same swap; first open reads the live library before painting, so discover, search, genre counts, K badges and radio stations are correct the moment the app opens (static snapshot only a fallback when the server can't be reached), karaoke diag recorder: when K is tapped the phone reports its exact audio state to the server so a stuck device can be diagnosed for real; karaoke K button self-heals: rechecks the song's karaoke flag from the server when the phone's list is stale, starts the audio graph and attaches the already-playing song so vocals can be muted mid-song, retries a failed karaoke download once before falling back, full-size player K button toggles karaoke on the playing song and says when a song has no karaoke yet; karaoke K badges back in discover and library for songs whose karaoke is ready; live catalog watcher (discover, library, radio and search pick up new songs and metadata edits within a few seconds of landing, no app reload needed);  settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular), settings special mode: instrumental cover option now reads "coming soon" and is not clickable, stored cover default folds into karaoke (20261226a), regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, discover gets spotify-style shelves (recommended for you + recently played, built from each listener play history), slideable scrubbable progress bar on the player and the mini player, sound-safe audio routing (plain native element when no effects are in use) -->
+<!-- rmix build 20261224j karaoke survives reloads: the karaoke on/off state is saved per song, so a page reload or replaying the same song comes back in karaoke instead of restarting with vocals, KARAOKE badge on the player shows the state, double-tap guard on the K button, mid-song K tap no longer restarts the song (restore waits until the swapped file is actually seekable and retries, and an in-flight swap blocks a second tap), karaoke single-file swap, iOS-safe: K pauses the player, loads the pre-mixed instrumental file (same song, vocals removed), waits until it is playable, then resumes at the same spot; turning K off resumes the original song file the same way, no file swap while the player is running, karaoke-at-start loads the instrumental directly, player mode toggle uses the same swap; first open reads the live library before painting, so discover, search, genre counts, K badges and radio stations are correct the moment the app opens (static snapshot only a fallback when the server can't be reached), karaoke diag recorder: when K is tapped the phone reports its exact audio state to the server so a stuck device can be diagnosed for real; karaoke K button self-heals: rechecks the song's karaoke flag from the server when the phone's list is stale, starts the audio graph and attaches the already-playing song so vocals can be muted mid-song, retries a failed karaoke download once before falling back, full-size player K button toggles karaoke on the playing song and says when a song has no karaoke yet; karaoke K badges back in discover and library for songs whose karaoke is ready; live catalog watcher (discover, library, radio and search pick up new songs and metadata edits within a few seconds of landing, no app reload needed);  settings now pick karaoke or instrumental cover and the player has a toggle button for the picked mode, songs always open in regular mode, reverb button fixed (and fx no longer silent on plain songs), bass presets rebuilt to popular levels (bass boost now +5dB shelf, new heavy bass boost option +9dB, extreme bass tamed to +12dB), player open and close keep playback going instead of restarting, karaoke and instrumental covers hidden until the stem rebuild lands (K/I badges, song menu and settings options off, playback forced regular), settings special mode: instrumental cover option now reads "coming soon" and is not clickable, stored cover default folds into karaoke, crossfade setting: 0-12s slider default 3s, songs overlap and fade into the next one on plain playback while karaoke, stems, fx, radio and ads keep the normal path (20261226a), regular-mode audio fix for stems songs (master routed into the audible mix chain), discover as compact song rows with scrolling titles, credits + lyrics info sheet, YouTube playlist-link import, cooking songs hidden until ready, audio effects in settings, radio stations with their own art and time-synced no-skip playback, auto-update on open with a Refresh app button in settings, background playback with lock-screen controls, discover gets spotify-style shelves (recommended for you + recently played, built from each listener play history), slideable scrubbable progress bar on the player and the mini player, sound-safe audio routing (plain native element when no effects are in use) -->
 <meta name="description" content="Stream unlimited music on RMIX: on-demand listening, radio stations, background play and offline downloads. RMIX+ starts with a 30-day free trial, then $7.99/mo or $79.99/yr for ad-free unlimited streaming.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -330,6 +330,11 @@ footer{color:#6d6791;font-size:12px;margin-top:40px;text-align:center}
         <div class="setrow">
           <button class="sopt" data-m="karaoke">Karaoke</button>
           <button class="sopt" data-m="cover" style="pointer-events:none;opacity:.45;cursor:default">Coming soon</button>
+        </div>
+        <div class="setlbl" style="margin-top:16px">Crossfade &middot; overlap between songs</div>
+        <div class="setrow" style="align-items:center">
+          <input id="xfslider" type="range" min="0" max="12" step="1" value="3" style="flex:1;min-width:120px;accent-color:#a5ff2e">
+          <span id="xfval" style="font-weight:700;font-size:13px;min-width:48px;text-align:right">3s</span>
         </div>
         <div class="setlbl" style="margin-top:16px">Audio effects &middot; apply while you listen</div>
         <div class="setrow">
@@ -1392,6 +1397,7 @@ let cur=-1, LRC=[], actx=null, bass=null, bsub=null, panner=null, lfoGain=null, 
 let HASSTEMS=false, STEMELS=null, STEMG=null, WORDS=null, WORDSmap={}, switchLock=0;
 let QUEUE=[], qpos=-1, SHUFFLE=false, REPEAT="off", AUTOQ=false;
 let ADCUE=null, ADCOUNT=0, ADNOW=false;
+let XFO=3, XF=null;
 try{ SHUFFLE=localStorage.getItem("rmix_shuffle")==="1"; REPEAT=localStorage.getItem("rmix_repeat")||"off"; AUTOQ=localStorage.getItem("rmix_autoq")==="1"; }catch(e){}
 function esc(s){ return String(s||"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]||c)); }
 const STEMLIST=[["lead","Lead vocals"],["backup","Backup vocals"],["drums","Drums"],["piano","Keys"],["bass","Bass"],["guitar","Guitar"],["other","Others"]];
@@ -1432,6 +1438,7 @@ function playInline(i,mode){
 async function playIndex(i,forced){
   const s=window.LIB[i];
   if(!s){ if(RADIO) playAdSlot(qpos); return; }
+  xfCancel(true);
   if(RADIO){ if(!(await canStream("radio"))) return; }
   else {
     let dl=null; try{ dl=await dlGet(s.slug); }catch(e){}
@@ -1608,6 +1615,85 @@ function autoQueue(){
   renderQueue();
   return picks.length;
 }
+/* crossfade: overlaps the next song into the last seconds of the current one
+   (plain playback only: karaoke, stems, fx, radio and ads keep the normal path) */
+function xfOk(){
+  return XFO>0 && !RADIO && !ADNOW && ADCUE==null && audio && audio.src
+    && !audio.paused && audio.duration && isFinite(audio.duration)
+    && !KSWAP && !STEMELS && !HASSTEMS
+    && !(window._e8d||window._revOn||BASSMODE>0)
+    && window.LIB[cur] && !window.LIB[cur].stems
+    && REPEAT!=="one";
+}
+function xfPick(){
+  let n;
+  if(SHUFFLE && QUEUE.length>1){ const opts=QUEUE.map((v,j)=>j).filter(j=>j!==qpos); n=opts[Math.floor(Math.random()*opts.length)]; }
+  else n=qpos+1;
+  if(n>=QUEUE.length){
+    if(REPEAT==="all") n=0;
+    else if(AUTOQ){ if(autoQueue()>0) n=qpos+1; else return -1; }
+    else return -1;
+  }
+  if(QUEUE[n]==null) return -1;
+  if(!isPlus() && (ADCOUNT+1)%3===0) return -1;
+  return n;
+}
+function xfCancel(restore){
+  if(!XF) return;
+  try{ clearInterval(XF.iv); }catch(e){}
+  try{ XF.b.onended=null; XF.b.onpause=null; XF.b.onplay=null; XF.b.ontimeupdate=null; XF.b.pause(); XF.b.removeAttribute("src"); XF.b.load(); }catch(e){}
+  XF=null;
+  if(restore && audio){ try{ audio.volume=1; }catch(e){} }
+}
+function xfStart(n){
+  xfCancel(true);
+  const s=window.LIB[QUEUE[n]]; if(!s) return;
+  audioUrl(QUEUE[n]).then(u=>{
+    if(!u || !xfOk()) return;
+    const b=makeAudio();
+    b.volume=0; b.src=u;
+    XF={b:b,n:n,iv:0};
+    XF.iv=setInterval(()=>{
+      if(!XF) return;
+      if(audio.paused || XF.b.paused){ xfCancel(true); paint(); return; }
+      const d=audio.duration, rem=d-(audio.currentTime||0);
+      if(rem>XFO+0.5){ xfCancel(true); paint(); return; }
+      let f=1-(rem/XFO); if(f<0)f=0; if(f>1)f=1;
+      try{ XF.b.volume=f; audio.volume=1-f; }catch(e){}
+      if(f>=0.995 || rem<=0.08){ xfPromote(); }
+    },120);
+    try{ XF.b.play().catch(()=>{}); }catch(e){}
+  }).catch(()=>{});
+}
+function xfPromote(){
+  if(!XF) return;
+  const b=XF.b, n=XF.n; XF=null;
+  const old=audio;
+  try{ old.onended=null; old.onpause=null; old.onplay=null; old.ontimeupdate=null; old.onseeking=null; old.pause(); old.removeAttribute("src"); old.load(); }catch(e){}
+  audio=b;
+  cur=QUEUE[n]; qpos=n; ADNOW=false; renderQueue();
+  const s=window.LIB[cur];
+  logListen(s);
+  $("art").src=s.cover; $("nowt").textContent=s.title; $("nowa").textContent=s.artist||"";
+  requestAnimationFrame(()=>applyMarquee());
+  LRC=[]; SYN=null; WORDS=null; WORDSmap={}; HASSTEMS=false; STEMELS=null; STEMG=null;
+  curMode="none"; KSWAP=null;
+  kbtnState(); routeAudio(); applyMode(); buildLyr();
+  const mn=$("mini"); if(mn){ mn.classList.add("on"); $("miniart").src=s.cover||""; $("minit").textContent=s.title||""; $("minia").textContent=s.artist||""; }
+  try{ if("mediaSession" in navigator){ const mm=new MediaMetadata({title:s.title||"",artist:(s.artist?s.artist+" \u00b7 RMIX":"RMIX"),album:s.album||"",artwork:[{src:s.cover||"",sizes:"512x512",type:"image/jpeg"}]}); navigator.mediaSession.metadata=mm; brandedArtwork(s.cover||"").then(a=>{ if(a&&a.length){ try{ mm.artwork=a; navigator.mediaSession.metadata=mm; }catch(e){} } }).catch(()=>{}); } }catch(e){}
+  try{ audio.play().catch(()=>{}); }catch(e){}
+  location.hash="#play-"+s.slug;
+  dlBtnState(); paint(); setPP("&#10074;&#10074;");
+}
+function xfTick(){
+  if(XF || !xfOk()) return;
+  const d=audio.duration; if(!d || !isFinite(d)) return;
+  const rem=d-(audio.currentTime||0);
+  if(rem>XFO || rem<=0.3) return;
+  if(audio.currentTime < d*0.5) return;
+  const n=xfPick(); if(n<0) return;
+  xfStart(n);
+}
 function nextTrack(fromEnded){
   if(RADIO){ if(fromEnded){ radioSync(); } else { toast("It's live radio, no skipping"); } return; }
   if(ADCUE!=null){ const n=ADCUE; ADCUE=null; qpos=n; renderQueue(); playIndex(QUEUE[n]); return; }
@@ -1704,7 +1790,7 @@ function wantGraph(s){
 }
 function makeAudio(){
   const a = new Audio(); a.preload="auto"; a.crossOrigin="anonymous";
-  a.ontimeupdate = ()=>{ paint(); };
+  a.ontimeupdate = ()=>{ paint(); xfTick(); };
   a.onended = ()=>{ nextTrack(true); };
   a.onplay = ()=>{ stemSyncAll(); try{ if("mediaSession" in navigator) navigator.mediaSession.playbackState="playing"; }catch(e){} };
   a.onpause = ()=>{ try{ if("mediaSession" in navigator) navigator.mediaSession.playbackState="paused"; }catch(e){} if(STEMELS) Object.values(STEMELS).forEach(x=>{ try{x.el.pause();}catch(e){} }); if(RADIO && !PAYWALLED && document.visibilityState==="visible"){ setTimeout(()=>{ if(RADIO && !PAYWALLED && audio && audio.paused && document.visibilityState==="visible"){ try{ audio.play(); }catch(e){} } },400); } };
@@ -1925,6 +2011,12 @@ function syncSetUI(){
   const g=$("gearbtn"), sp=$("setpanel"); if(!g||!sp) return;
   g.onclick=()=>showTab("set");
   sp.querySelectorAll(".sopt[data-m]").forEach(b=>b.onclick=()=>{ try{ localStorage.setItem("rmixDefMode", b.dataset.m); }catch(e){} syncSetUI(); });
+  const xs=$("xfslider"), xv=$("xfval");
+  if(xs&&xv){
+    let v=3; try{ const sv=parseInt(localStorage.getItem("rmixXf"),10); if(!isNaN(sv)&&sv>=0&&sv<=12) v=sv; }catch(e){}
+    XFO=v; xs.value=v; xv.textContent=v?v+"s":"Off";
+    xs.oninput=()=>{ const nv=parseInt(xs.value,10)||0; XFO=nv; xv.textContent=nv?nv+"s":"Off"; try{ localStorage.setItem("rmixXf",String(nv)); }catch(e){} };
+  }
   syncSetUI();
 })();
 function impulse(sec, decay){
